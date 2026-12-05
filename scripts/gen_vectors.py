@@ -271,7 +271,7 @@ def esc(text: str) -> str:
             out.append("\\n")
         elif ch == "\r":
             out.append("\\r")
-        elif ord(ch) < 0x20:
+        elif ord(ch) < 0x20 or ch in "\u2028\u2029":
             out.append("\\u{%X}" % ord(ch))
         else:
             out.append(ch)

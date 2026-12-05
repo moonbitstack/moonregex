@@ -191,7 +191,7 @@ let regexp_vectors : Array[String] = [
   "ok	\\\\p{Block=Basic Latin}+		é	0			é|	é", "ok	(?V1)[\\\\p{L}--\\\\p{Lu}]+		aBc	0	0 1|2 3	a|c|	|B||	<M>B<M>",
   "ok	(?V1)[\\\\p{L}--\\\\p{Lu}]+		ABC	0			ABC|	ABC", "ok	(?V1)[\\\\p{L}&&\\\\p{Lu}]+		aBc	0	1 2	B|	a|c|	a<M>c",
   "ok	(?V1)[\\\\p{L}&&\\\\p{Lu}]+		abc	0			abc|	abc", "ok	\\\\R		\\n	0	0 1	\\n|	||	<M>",
-  "ok	\\\\R		 	0	0 1	 |	||	<M>", "ok	\\\\R		x	0			x|	x", "ok	\\\\h+		 \\t	0	0 2	 \\t|	||	<M>",
+  "ok	\\\\R		\\u{2028}	0	0 1	\\u{2028}|	||	<M>", "ok	\\\\R		x	0			x|	x", "ok	\\\\h+		 \\t	0	0 2	 \\t|	||	<M>",
   "ok	\\\\h+		x	0			x|	x", "ok	\\\\v+		\\n	0			\\n|	\\n", "ok	\\\\v+		x	0			x|	x",
   "ok	\\\\X		é	0	0 2	é|	||	<M>", "ok	\\\\X		ab	0	0 1|1 2	a|b|	|||	<M><M>", "ok			abc	0	0 0|1 1|2 2|3 3	||||	|a|b|c||	<M>a<M>b<M>c<M>",
   "ok	x*		abc	0	0 0|1 1|2 2|3 3	||||	|a|b|c||	<M>a<M>b<M>c<M>", "ok	\\\\b		ab cd	0	0 0|2 2|3 3|5 5	||||	|ab| |cd||	<M>ab<M> <M>cd<M>",
