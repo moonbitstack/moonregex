@@ -1,1 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><title>moonregex</title><rect x="3" y="7" width="27" height="50" rx="8" fill="#10132a" stroke="#8ea2ff" stroke-width="3.4"/><rect x="34" y="7" width="27" height="50" rx="8" fill="#10132a" stroke="#5be0c6" stroke-width="3.4"/><path d="M13.61 40.5V23.5H18.97Q20.67 23.5 21.91 24.13Q23.16 24.76 23.86 25.89Q24.56 27.02 24.56 28.55Q24.56 30.25 23.72 31.52Q22.88 32.79 21.46 33.33L24.79 40.5H21.6L18.62 33.75H16.5V40.5ZM16.5 31.18H18.97Q20.2 31.18 20.9 30.51Q21.6 29.83 21.6 28.65Q21.6 27.46 20.89 26.76Q20.18 26.06 18.97 26.06H16.5Z" fill="#8ea2ff"/><path d="M39.7 40.5V23.5H49.9V26.06H42.56V30.49H49.08V32.95H42.56V37.94H49.9V40.5Z" fill="#5be0c6"/><rect x="10" y="45" width="13" height="3" rx="1.5" fill="#8ea2ff" opacity=".6"/><rect x="41" y="45" width="13" height="3" rx="1.5" fill="#5be0c6" opacity=".6"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>moonregex</title>
+  <defs>
+    <linearGradient id="re-g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3b82f6"/>
+      <stop offset="1" stop-color="#1d4ed8"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="56" height="56" rx="14" fill="url(#re-g)"/>
+  <path d="M18 17h-5v30h5M46 17h5v30h-5" fill="none" stroke="#bfdbfe" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M21 41V23h6.5a5 5 0 0 1 0 10H21m6 0 4.5 8" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M43 23h-8v18h8m-8-9h6.5" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
