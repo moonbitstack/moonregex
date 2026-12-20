@@ -341,6 +341,10 @@ instead:
 | `v`-mode nested classes | `[[a-z]--[aeiou]]` is not read as a class expression | ECMA-262 reads them |
 | Repeated captures | one span per group: `captures` and `spans` answer the last turn | `regex` lists every turn |
 
+## Conformance
+
+CI runs `moon check --target all --deny-warn`, `moon build --target all`, and `moon test --target all` on `ubuntu-26.04`, `macos-26`, and `windows-2025`. A dedicated `conformance` job verifies `ecma_vectors_test.mbt`, `fullcase_vectors_test.mbt`, and `lexmatch_vectors_test.mbt` across all four targets, alongside `scripts/gen_docs_snippets.py --check` and `scripts/check_snippets.py`.
+
 ## Licence
 
 Apache-2.0. See [LICENSE](LICENSE).

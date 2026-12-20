@@ -77,3 +77,29 @@ jobs:
       - name: the code in the docs compiles
         if: runner.os == 'Linux'
         run: python3 scripts/check_snippets.py
+
+  conformance:
+    permissions:
+      contents: read
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: install moonbit
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> $GITHUB_PATH
+
+      - name: post install
+        run: |
+          moon version --all
+          moon update
+
+      - name: ECMA, fullcase, and lexmatch vector conformance
+        run: |
+          moon test --target all -f ecma_vectors_test.mbt
+          moon test --target all -f fullcase_vectors_test.mbt
+          moon test --target all -f lexmatch_vectors_test.mbt
