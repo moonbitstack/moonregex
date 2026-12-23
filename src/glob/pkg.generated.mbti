@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbitstack/moonregex/glob"
 
 import {
@@ -21,16 +21,12 @@ pub fn translate(StringView) -> String
 // Errors
 
 // Types and methods
-pub struct Glob {
-  // private fields
-}
+type Glob
 pub fn Glob::compile(StringView, ignorecase? : Bool) -> Self raise @parse.Refused
 pub fn Glob::matches(Self, String) -> Bool raise @parse.Refused
 pub fn Glob::pattern(Self) -> String
 
-pub struct GlobSet {
-  // private fields
-}
+type GlobSet
 pub fn GlobSet::compile(Array[String], ignorecase? : Bool) -> Self raise @parse.Refused
 pub fn GlobSet::matches(Self, String) -> Array[Int32] raise @parse.Refused
 pub fn GlobSet::matches_any(Self, String) -> Bool raise @parse.Refused

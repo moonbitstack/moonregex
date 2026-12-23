@@ -5,12 +5,12 @@
 /// A `Scanner` walks a fixed text from left to right, each call picking up
 /// where the last left off — Python's `regex.Scanner`, and the loop `re`'s
 /// `finditer` runs internally. Build one with `Pattern::scanner`.
-pub struct Scanner {
-  priv pattern : Pattern
-  priv text : String
+struct Scanner {
+  pattern : Pattern
+  text : String
   /// The current scan position, held in a one-element array so the cursor can be
   /// advanced through an immutable receiver (arrays are reference-mutable).
-  priv pos : Array[Int32]
+  pos : Array[Int32]
 }
 
 ///|

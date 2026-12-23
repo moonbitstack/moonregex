@@ -103,3 +103,9 @@ jobs:
           moon test --target all -f ecma_vectors_test.mbt
           moon test --target all -f fullcase_vectors_test.mbt
           moon test --target all -f lexmatch_vectors_test.mbt
+
+      - name: install system deps (z3)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends z3
+
+      - name: formal proof (moon prove)
+        run: moon prove src/laws

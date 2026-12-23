@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbitstack/moonregex"
 
 import {
@@ -192,9 +192,7 @@ pub fn Pattern::subn_with(Self, String, (Match) -> String raise @parse.Refused, 
 pub impl Add for Pattern
 pub impl BitOr for Pattern
 
-pub struct Scanner {
-  // private fields
-}
+type Scanner
 pub fn Scanner::findall(Self, group? : Group, overlapped? : Bool) -> Array[String?] raise @parse.Refused
 pub fn Scanner::finditer(Self, overlapped? : Bool) -> Array[Match] raise @parse.Refused
 pub fn Scanner::full(Self) -> Match? raise @parse.Refused

@@ -817,6 +817,7 @@ priv struct Matcher {
   /// code point's fold beside a pattern's, and a fresh array per character
   /// would make a folded run cost more than the match is worth.
   scratch : Array[Int32]
+  call_depth : Array[Int32]
 }
 
 ///|
@@ -992,6 +993,26 @@ fn Matcher::reads_past_end(self : Matcher, sp : Int32) -> Bool {
 /// Run the program from `entry` at position `sp0`, returning whether it reached
 /// `Match`, where it ended, and the captures then held.
 fn Matcher::run(
+  self : Matcher,
+  code : Array[Inst],
+  entry : Int32,
+  sp0 : Int32,
+  saves0 : Array[Int32],
+  fz : Array[FuzzyOutcome?],
+) -> (Bool, Int32, Array[Int32]) raise @parse.Refused {
+  let max_depth = 512
+  if self.call_depth[0] >= max_depth {
+    raise @parse.Exceeded(limit=max_depth, got=self.call_depth[0] + 1)
+  }
+  self.call_depth[0] = self.call_depth[0] + 1
+  defer {
+    self.call_depth[0] = self.call_depth[0] - 1
+  }
+  self.run_inner(code, entry, sp0, saves0, fz)
+}
+
+///|
+fn Matcher::run_inner(
   self : Matcher,
   code : Array[Inst],
   entry : Int32,
@@ -1241,44 +1262,77 @@ fn Matcher::run(
       }
       Star(body_id~, greedy~) => {
         let sub = program.extra.get(body_id).unwrap()
-        let (ok, esp, ns) = self.run(sub, 0, sp, clone_saves(saves), fz)
-        let progressed = ok && esp > sp
-        // Leaving the loop keeps whatever captures the last turn set; a turn
-        // that consumed nothing still counts for them, which is why `(a*)*`
-        // on "aaa" ends with group 1 empty.
-        let stop_saves = if ok && !progressed { ns } else { saves }
-        if !greedy {
-          // Reluctant: leaving the loop is the first thing to try.
-          let (okstop, esp_s, ns_s) = self.run(
-            code,
-            pc + 1,
-            sp,
-            clone_saves(stop_saves),
-            fz,
-          )
-          if okstop {
-            return (true, esp_s, ns_s)
-          }
-        }
-        if progressed {
-          let (ok2, esp2, ns2) = self.run(code, pc, esp, clone_saves(ns), fz)
-          if ok2 {
-            return (true, esp2, ns2)
-          }
-        }
         if greedy {
-          let (okstop, esp_s, ns_s) = self.run(
-            code,
-            pc + 1,
-            sp,
-            clone_saves(stop_saves),
-            fz,
-          )
-          if okstop {
-            return (true, esp_s, ns_s)
+          let stack : Array[(Int32, Array[Int32])] = []
+          let mut cur_sp = sp
+          let mut cur_saves = saves
+          while true {
+            let (ok, esp, ns) = self.run(
+              sub,
+              0,
+              cur_sp,
+              clone_saves(cur_saves),
+              fz,
+            )
+            let progressed = ok && esp > cur_sp
+            // Leaving the loop keeps whatever captures the last turn set; a turn
+            // that consumed nothing still counts for them, which is why `(a*)*`
+            // on "aaa" ends with group 1 empty.
+            let stop_saves = if ok && !progressed { ns } else { cur_saves }
+            stack.push((cur_sp, stop_saves))
+            if !progressed {
+              break
+            }
+            cur_sp = esp
+            cur_saves = ns
           }
+          let mut i = stack.length() - 1
+          while i >= 0 {
+            let (csp, csaves) = stack[i]
+            let (okstop, esp_s, ns_s) = self.run(
+              code,
+              pc + 1,
+              csp,
+              clone_saves(csaves),
+              fz,
+            )
+            if okstop {
+              return (true, esp_s, ns_s)
+            }
+            i = i - 1
+          }
+          return (false, sp, saves)
+        } else {
+          let mut cur_sp = sp
+          let mut cur_saves = saves
+          while true {
+            let (ok, esp, ns) = self.run(
+              sub,
+              0,
+              cur_sp,
+              clone_saves(cur_saves),
+              fz,
+            )
+            let progressed = ok && esp > cur_sp
+            let stop_saves = if ok && !progressed { ns } else { cur_saves }
+            let (okstop, esp_s, ns_s) = self.run(
+              code,
+              pc + 1,
+              cur_sp,
+              clone_saves(stop_saves),
+              fz,
+            )
+            if okstop {
+              return (true, esp_s, ns_s)
+            }
+            if !progressed {
+              return (false, sp, saves)
+            }
+            cur_sp = esp
+            cur_saves = ns
+          }
+          return (false, sp, saves)
         }
-        return (false, sp, saves)
       }
       RecurseGroup(slot~) => {
         let sub = match program.group_codes.get(slot) {
@@ -1501,6 +1555,7 @@ pub fn Program::search(
     partial,
     past_end: [0],
     scratch: [],
+    call_depth: [0],
   }
   let mut p = pos
   while p <= end {
@@ -1601,6 +1656,7 @@ pub fn Program::prefix(
     partial,
     past_end: [0],
     scratch: [],
+    call_depth: [0],
   }
   let init = Array::make(2 * (self.ngroups + 1), -1)
   try {
@@ -1657,6 +1713,7 @@ pub fn Program::full(
     partial,
     past_end: [0],
     scratch: [],
+    call_depth: [0],
   }
   let init = Array::make(2 * (self.ngroups + 1), -1)
   try {

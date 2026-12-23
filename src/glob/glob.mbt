@@ -66,9 +66,9 @@ pub fn filter(
 
 ///|
 /// A compiled glob: a pattern plus the regex it became.
-pub struct Glob {
-  priv pattern : String
-  priv regex : @moonregex.Pattern
+struct Glob {
+  pattern : String
+  regex : @moonregex.Pattern
 }
 
 ///|
@@ -114,8 +114,8 @@ pub fn Glob::pattern(self : Glob) -> String {
 ///|
 /// A set of globs matched together — the workhorse behind an ignore file or a
 /// list of include patterns.
-pub struct GlobSet {
-  priv globs : Array[Glob]
+struct GlobSet {
+  globs : Array[Glob]
 }
 
 ///|
