@@ -32,5 +32,5 @@ description = "Regular expressions for MoonBit."
 source = "src"
 
 import {
-  "moonbitstack/moonucd@0.2.2",
+  "moonbitstack/moonucd@0.3.0",
 }
