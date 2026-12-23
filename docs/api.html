@@ -97,13 +97,13 @@
 <li><code class="sig">prefix(StringView, String, flags? : @parse.Flags, dialect? : @parse.Dialect, pos? : Int32, limit? : Int32, lists? : Map[String, Array[Strin…</code><div class="desc"><p>Match only at <code>pos</code> (Python&#x27;s <code>re.match</code>): fail unless the pattern matches where the scan begins, not somewhere later in the text.</p></div></li>
 <li><code class="sig">search(StringView, String, flags? : @parse.Flags, dialect? : @parse.Dialect, pos? : Int32, endpos? : Int32, limit? : Int32, lists? : Map[St…</code><div class="desc"><p>Scan <code>text</code> for the leftmost match, as Python&#x27;s <code>re.search</code>.</p></div></li>
 <li><code class="sig">split(StringView, String, flags? : @parse.Flags, dialect? : @parse.Dialect, maxsplit? : Int32, pos? : Int32, endpos? : Int32, limit? : Int3…</code><div class="desc"><p>Split <code>text</code> on the pattern, as Python&#x27;s <code>re.split</code>.</p></div></li>
-<li><code class="sig">struct Scanner {</code></li>
 <li><code class="sig">sub(StringView, String, String, flags? : @parse.Flags, dialect? : @parse.Dialect, count? : Int32, pos? : Int32, endpos? : Int32, limit? : I…</code><div class="desc"><p>Replace matches with <code>repl</code>, as Python&#x27;s <code>re.sub</code>.</p></div></li>
 <li><code class="sig">sub_with(StringView, (Match) -&gt; String raise @parse.Refused, String, flags? : @parse.Flags, dialect? : @parse.Dialect, count? : Int32, pos?…</code><div class="desc"><p>Replace matches with the result of <code>f(match)</code>, as Python&#x27;s <code>re.sub</code> with a callable replacement.</p></div></li>
 <li><code class="sig">subf(StringView, String, String, flags? : @parse.Flags, dialect? : @parse.Dialect, count? : Int32, pos? : Int32, endpos? : Int32, limit? :…</code><div class="desc"><p>Replace matches with <code>repl</code>, as <code>regex.subf</code> — <code>repl</code> is a format template whose fields name groups (<code>{}</code>, <code>{0}</code>, <code>{name}</code>, <code>{0[0]}</code>).</p></div></li>
 <li><code class="sig">subfn(StringView, String, String, flags? : @parse.Flags, dialect? : @parse.Dialect, count? : Int32, pos? : Int32, endpos? : Int32, limit? :…</code><div class="desc"><p>Replace matches with <code>repl</code>, returning the new text and the count, as <code>regex.subfn</code>.</p></div></li>
 <li><code class="sig">subn(StringView, String, String, flags? : @parse.Flags, dialect? : @parse.Dialect, count? : Int32, pos? : Int32, endpos? : Int32, limit? :…</code><div class="desc"><p>Replace matches with <code>repl</code>, returning the new text and how many matches were replaced, as Python&#x27;s <code>re.subn</code>.</p></div></li>
 <li><code class="sig">subn_with(StringView, (Match) -&gt; String raise @parse.Refused, String, flags? : @parse.Flags, dialect? : @parse.Dialect, count? : Int32, pos…</code><div class="desc"><p>Replace matches with <code>f(match)</code>, returning the new text and the count, as Python&#x27;s <code>re.subn</code> with a callable replacement.</p></div></li>
+<li><code class="sig">type Scanner</code></li>
 </ul>
 <h3>Values</h3>
 <ul class="members">
@@ -269,10 +269,10 @@
 <p>By default the match is case-sensitive (POSIX <code>fnmatch</code>). Pass <code>ignorecase=true</code> to fold case first, the way <code>fnmatch</code> does on a case-insensitive filesystem.</p></div></li>
 <li><code class="sig">fnmatchcase(String, StringView) -&gt; Bool raise @parse.Refused</code><div class="desc"><p><code>fnmatch</code> without any case folding — an exact, case-sensitive match.</p></div></li>
 <li><code class="sig">match_path(String, StringView, ignorecase? : Bool) -&gt; Bool raise @parse.Refused</code><div class="desc"><p>Match one <code>path</code> against one glob <code>pattern</code> (compiling the pattern inline).</p></div></li>
-<li><code class="sig">struct Glob {</code></li>
-<li><code class="sig">struct GlobSet {</code></li>
 <li><code class="sig">translate(StringView) -&gt; String</code><div class="desc"><p>Turn a shell/fnmatch pattern into a regex fragment (no anchors).</p>
 <p><code>*</code> and <code>?</code> become <code>.*</code> and <code>.</code>; <code>[...]</code> becomes a character class (with <code>!</code> or <code>^</code> for negation); <code>{a,b,c}</code> becomes an alternation; and <code>\</code> escapes the next character. This is the <code>fnmatch</code> reading, where <code>*</code> may cross a path separator.</p></div></li>
+<li><code class="sig">type Glob</code></li>
+<li><code class="sig">type GlobSet</code></li>
 </ul>
 </section>
   </main>

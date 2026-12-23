@@ -52,7 +52,7 @@ PACKAGE_ORDER = ["moonregex", "moonregex/parse", "moonregex/exec", "moonregex/pr
 DOC_LINE = re.compile(r"^///\s?(.*)$")
 DOC_START = re.compile(r"^///\|")
 DECL = re.compile(
-    r"^(?:pub(?:\([a-z]+\))?\s+)(?:fn|struct|enum|type|let|extend|const|impl|trait|typealias)\b"
+    r"^(?:(?:pub(?:\([a-z]+\))?\s+)?struct|(?:pub(?:\([a-z]+\))?\s+)(?:fn|enum|type|let|extend|const|impl|trait|typealias))\b"
 )
 
 
@@ -119,6 +119,8 @@ def read_mbti(path: Path) -> list[tuple[str, str]]:
     for line in path.read_text(encoding="utf-8").splitlines():
         line = line.rstrip()
         if not line.startswith("pub"):
+            if re.match(r"^type\s+[A-Za-z_]\w*", line):
+                items.append(("type", line))
             continue
         if line.startswith("pub impl") or line.startswith("pub impl "):
             continue
