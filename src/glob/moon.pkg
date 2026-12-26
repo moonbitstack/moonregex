@@ -6,8 +6,10 @@
 //   * `Glob` / `GlobSet` — path-aware globbing where `*` stops at a separator,
 //     `**` crosses them, and the whole path is anchored.
 //
-// The package turns a pattern into a regex and lets `@moonregex` do the matching,
-// so the dialects, flags and Unicode handling come for free.
+// The package turns a pattern into a regex and lets `@moonregex` / `@set` do
+// the matching, so the dialects, flags, Unicode handling and single-pass
+// multi-pattern automata come for free.
 import {
   "moonbitstack/moonregex",
+  "moonbitstack/moonregex/set",
 }

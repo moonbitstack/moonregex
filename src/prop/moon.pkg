@@ -8,6 +8,7 @@ import {
   "moonbitlang/core/debug",
   "moonbitstack/moonucd",
   "moonbitstack/moonucd/block",
+  "moonbitstack/moonucd/emoji",
   "moonbitstack/moonucd/name",
   "moonbitstack/moonucd/script",
 }

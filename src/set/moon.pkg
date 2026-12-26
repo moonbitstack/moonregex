@@ -1,0 +1,6 @@
+// set: single-pass multi-pattern RegexSet built on moonregex's linear automata.
+import {
+  "moonbitstack/moonregex",
+  "moonbitstack/moonregex/parse",
+  "moonbitstack/moonregex/exec",
+}

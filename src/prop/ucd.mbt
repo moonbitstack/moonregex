@@ -51,13 +51,7 @@ fn normalise_name(name : StringView) -> String {
   buf.to_string()
 }
 
-// ---------------------------------------------------------------------------
-// General categories
-// ---------------------------------------------------------------------------
-
 ///|
-/// The general categories in UCD order, under the two-letter name and under
-/// the long one the standard also gives them.
 let category_short : Array[String] = [
   "Lu", "Ll", "Lt", "Lm", "Lo", "Mn", "Mc", "Me", "Nd", "Nl", "No", "Pc", "Pd", "Ps",
   "Pe", "Pi", "Pf", "Po", "Sm", "Sc", "Sk", "So", "Zs", "Zl", "Zp", "Cc", "Cf", "Cs",
@@ -110,7 +104,6 @@ let categories : Array[@moonucd.Category] = [
 ]
 
 ///|
-/// The one-letter families, as the categories they are the union of.
 let category_families : Array[(String, Array[Int32])] = [
   ("L", [0, 1, 2, 3, 4]),
   ("Letter", [0, 1, 2, 3, 4]),
@@ -153,10 +146,6 @@ pub fn category(name : StringView) -> CharSet? {
   })
 }
 
-// ---------------------------------------------------------------------------
-// Scripts and blocks
-// ---------------------------------------------------------------------------
-
 ///|
 /// A script: `Latin`, `Latn`, `Han`.
 ///
@@ -182,13 +171,7 @@ pub fn block(name : StringView) -> CharSet? {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Binary properties
-// ---------------------------------------------------------------------------
-
 ///|
-/// The binary properties, under the long and the short name the UCD gives
-/// them.
 let binary_names : Array[(String, @moonucd.Property)] = [
   ("Alphabetic", @moonucd.Alphabetic),
   ("Alpha", @moonucd.Alphabetic),
@@ -288,125 +271,17 @@ let binary_names : Array[(String, @moonucd.Property)] = [
 ]
 
 ///|
-/// A binary property by name.
-fn binary_of(name : String) -> CharSet? {
-  memo(name, fn() {
-    for (key, property) in binary_names {
-      if normalise_name(key) == name {
-        return Some(CharSet::of(property.ranges()))
+/// A binary property: `Alphabetic`, `White_Space`, `Emoji`.
+pub fn binary(name : StringView) -> CharSet? {
+  let key = normalise_name(name)
+  memo(key, fn() {
+    for (entry, prop) in binary_names {
+      if normalise_name(entry) == key {
+        return Some(CharSet::of(prop.ranges()))
       }
     }
     None
   })
-}
-
-// ---------------------------------------------------------------------------
-// Case folding
-// ---------------------------------------------------------------------------
-
-///|
-/// The simple fold of a code point: the one character it becomes when case
-/// stops counting. A code point whose fold is longer than one character, `ß`
-/// to `ss`, is its own, since a class holds code points, not strings.
-pub fn fold(c : Char) -> Char {
-  @moonucd.simple_fold(c)
-}
-
-///|
-/// The full fold of a run of text: `ß` becomes `ss`, `ﬁ` becomes `fi`, and a
-/// case-insensitive comparison of two strings is one comparison of these.
-///
-/// This is what the `f` flag buys over the simple fold: a literal is no longer
-/// one code point against one code point, because a single character may stand
-/// for two and two for one.
-///
-/// U+0130 is the one code point where the answer here is not what the
-/// references answer. CaseFolding.txt gives it a full mapping to `i` and a
-/// combining dot; Python's `re` and the `regex` package both fold it to a plain
-/// `i` instead. Those are different texts — `İ` is one character and `i̇` is
-/// two, and a lone `i` is neither — so a pattern holding `İ` matches `i̇` here
-/// and does not match `i`. The reading is deliberate: folding is a relation
-/// between texts, and the Unicode data is what says which texts are the same.
-pub fn fold_text(text : StringView) -> String {
-  @moonucd.fold(text)
-}
-
-///|
-/// The full fold of one code point, as text.
-///
-/// Two of them come back as more than one character — `ß` and `İ` — and the
-/// second is the one `re` folds differently; `fold_text` says why.
-pub fn fold_code(code : Int32) -> String {
-  @moonucd.fold(code.unsafe_to_char().to_string())
-}
-
-///|
-/// The fold of each code point the matcher has read, kept once it is worked
-/// out: a subject revisits its characters, and folding one is a table lookup
-/// and a string.
-let fold_cache : Map[Int32, String] = Map([])
-
-///|
-/// Append the full fold of `code` to `out`.
-///
-/// The cache is what keeps a folded comparison cheap enough to sit in the
-/// matcher: the alternative is building a string per character per attempt.
-pub fn fold_into(code : Int32, out : Array[Int32]) -> Unit {
-  let folded = match fold_cache.get(code) {
-    Some(folded) => folded
-    None => {
-      let folded = @moonucd.fold(code.unsafe_to_char().to_string())
-      fold_cache[code] = folded
-      folded
-    }
-  }
-  for c in folded {
-    out.push(c.to_int())
-  }
-}
-
-///|
-/// The pair list, kept once it is built: a pattern closes many classes under
-/// case, and every one of them reads the same pairs.
-let fold_pair_cache : Array[(Int32, Int32)] = []
-
-///|
-/// Whether it has been built yet.
-let fold_pair_ready : Array[Bool] = [false]
-
-///|
-/// The fold pairs both ways, sorted by source — what a class is closed under.
-///
-/// The code points that change under casefolding are the ones a class grows
-/// from, and each of them brings its whole fold class with it, so the pairs
-/// come out of the orbit table instead of a walk of the code space.
-pub fn fold_pairs() -> Array[(Int32, Int32)] {
-  if !fold_pair_ready[0] {
-    fold_pair_ready[0] = true
-    for (lo, hi) in @moonucd.ChangesWhenCasefolded.ranges() {
-      for cp in lo..<(hi + 1) {
-        let orbit = @moonucd.fold_orbit(cp.unsafe_to_char())
-        for x in orbit {
-          for y in orbit {
-            if x != y {
-              fold_pair_cache.push((x.to_int(), y.to_int()))
-            }
-          }
-        }
-      }
-    }
-  }
-  fold_pair_cache.copy()
-}
-
-// ---------------------------------------------------------------------------
-// The names \p{…} accepts
-// ---------------------------------------------------------------------------
-
-///|
-/// A binary property: `Alphabetic`, `White_Space`, `Emoji`.
-pub fn binary(name : StringView) -> CharSet? {
-  binary_of(normalise_name(name))
 }
 
 ///|
@@ -421,17 +296,17 @@ pub fn property(name : StringView) -> CharSet? {
     None => by_name(name)
     Some((kind, value)) => {
       let k = normalise_name(kind)
-      let v = value
       if k == "gc" || k == "generalcategory" {
-        category(v)
-      } else if k == "sc" || k == "script" {
-        script(v)
-      } else if k == "scx" || k == "scriptextensions" {
-        script(v)
+        category(value)
+      } else if k == "sc" ||
+        k == "script" ||
+        k == "scx" ||
+        k == "scriptextensions" {
+        script(value)
       } else if k == "blk" || k == "block" {
-        block(v)
+        block(value)
       } else if k == "binary" || k == "property" {
-        binary(v)
+        binary(value)
       } else {
         None
       }
@@ -440,7 +315,6 @@ pub fn property(name : StringView) -> CharSet? {
 }
 
 ///|
-/// Look a bare name up across the tables, in the order that disambiguates.
 fn by_name(name : StringView) -> CharSet? {
   match category(name) {
     Some(set) => Some(set)
@@ -454,8 +328,6 @@ fn by_name(name : StringView) -> CharSet? {
               match binary(name) {
                 Some(set) => Some(set)
                 None =>
-                  // One spelling that is not a Unicode property name but is
-                  // written like one everywhere else.
                   if normalise_name(name) == "any" {
                     Some(CharSet::any())
                   } else {
@@ -476,10 +348,6 @@ pub fn char_of_name(name : StringView) -> Int32? {
     None => None
   }
 }
-
-// ---------------------------------------------------------------------------
-// The sets the grammar needs by name
-// ---------------------------------------------------------------------------
 
 ///|
 /// `\w` under the Python and mrab spellings: letters, numbers and the
@@ -514,9 +382,11 @@ pub let ascii_word : CharSet = CharSet::of([
 ])
 
 ///|
+/// ASCII decimal digits (`[0-9]`).
 pub let ascii_digit : CharSet = CharSet::of([('0'.to_int(), '9'.to_int())])
 
 ///|
+/// ASCII whitespace (`[ \t\n\v\f\r]`).
 pub let ascii_space : CharSet = CharSet::of([
   (0x09, 0x0D),
   (' '.to_int(), ' '.to_int()),

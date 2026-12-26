@@ -1,0 +1,13 @@
+// codegen: compile-time #regex.compile validator and static DFA table emitter
+// powered by moonast pure 4-target packages (attr, quote, gen).
+import {
+  "moonbitstack/moonregex/parse",
+  "moonbitstack/moonregex/exec",
+  "moonbitstack/moonast/attr",
+  "moonbitstack/moonast/quote",
+  "moonbitstack/moonast/gen",
+}
+
+import {
+  "moonbitstack/moonregex",
+} for "test"

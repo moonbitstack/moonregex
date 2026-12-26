@@ -210,7 +210,7 @@ test "span and start/end are code points" {
 
 ///|
 test "finditer walks every match in order" {
-  let ms = @moonregex.finditer("\\d+", "a1 b22 c333")
+  let ms = @moonregex.finditer("\\d+", "a1 b22 c333").collect()
   assert_eq(ms.length(), 3)
   assert_eq(ms[0].group(0).unwrap(), "1")
   assert_eq(ms[1].group(0).unwrap(), "22")

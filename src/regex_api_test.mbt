@@ -127,7 +127,7 @@ test "Scanner findall and finditer collect the remainder" {
   assert_eq(sc.findall(), [Some("2"), Some("3")])
   let sc2 = @moonregex.compile("\\d").scanner("1a2b3")
   let _ = sc2.search()
-  let ms = sc2.finditer()
+  let ms = sc2.finditer().collect()
   assert_eq(ms.length(), 2)
   assert_eq(ms[0].group(0).unwrap(), "2")
   assert_eq(ms[1].group(0).unwrap(), "3")
@@ -143,8 +143,8 @@ test "Scanner split and sub act on the remainder" {
 
 ///|
 test "version constants mirror regex.__version__" {
-  assert_eq(@moonregex.version, "0.1.0")
-  assert_eq(@moonregex.version_info, (0, 1, 0))
+  assert_eq(@moonregex.version, "0.4.0")
+  assert_eq(@moonregex.version_info, (0, 4, 0))
 }
 
 ///|

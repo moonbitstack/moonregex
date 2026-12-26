@@ -1,0 +1,39 @@
+// Generated file, DON'T EDIT IT
+package "moonbitstack/moonregex/set"
+
+import {
+  "moonbitstack/moonregex",
+  "moonbitstack/moonregex/parse",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+type RegexSet
+#callsite(autofill(loc))
+pub fn RegexSet::compile(ArrayView[StringView], flags? : @parse.Flags, dialect? : @parse.Dialect, config? : @moonregex.RegexConfig, loc~ : SourceLoc) -> Self raise @parse.Refused
+pub fn RegexSet::full_matches(Self, StringView) -> RegexSetMatches raise @parse.Refused
+pub fn RegexSet::is_empty(Self) -> Bool
+pub fn RegexSet::is_full_match(Self, StringView) -> Bool raise @parse.Refused
+pub fn RegexSet::is_linear(Self) -> Bool
+pub fn RegexSet::is_match(Self, StringView) -> Bool raise @parse.Refused
+pub fn RegexSet::length(Self) -> Int32
+pub fn RegexSet::matches(Self, StringView) -> RegexSetMatches raise @parse.Refused
+pub fn RegexSet::matches_bytes(Self, BytesView) -> RegexSetMatches raise @parse.Refused
+pub fn RegexSet::patterns(Self) -> Array[String]
+
+type RegexSetMatches
+#alias("_[_]")
+pub fn RegexSetMatches::at(Self, Int32) -> Bool
+pub fn RegexSetMatches::count(Self) -> Int32
+pub fn RegexSetMatches::iter(Self) -> Iter[Int32]
+pub fn RegexSetMatches::length(Self) -> Int32
+pub fn RegexSetMatches::matched(Self, Int32) -> Bool
+pub fn RegexSetMatches::matched_any(Self) -> Bool
+pub fn RegexSetMatches::to_array(Self) -> Array[Int32]
+
+// Type aliases
+
+// Traits

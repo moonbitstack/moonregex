@@ -110,3 +110,24 @@ test "match_path and filter_paths" {
   let out = @glob.filter_paths(["a.txt", "b.csv", "c.txt"], "*.txt")
   assert_eq(out, ["a.txt", "c.txt"])
 }
+
+///|
+test "GlobSet 500-pattern single-pass equivalence" {
+  let pats : Array[String] = []
+  for i in 0..<500 {
+    if i % 3 == 0 {
+      pats.push("pkg" + i.to_string() + "/**/*.mbt")
+    } else if i % 3 == 1 {
+      pats.push("docs/file_" + i.to_string() + ".md")
+    } else {
+      pats.push("assets/img_" + i.to_string() + ".{png,svg}")
+    }
+  }
+  let set = @glob.GlobSet::compile(pats)
+  assert_eq(set.patterns().length(), 500)
+  assert_true(set.matches_any("pkg0/sub/deep/main.mbt"))
+  assert_eq(set.matches("pkg0/sub/deep/main.mbt"), [0])
+  assert_eq(set.matches("docs/file_499.md"), [499])
+  assert_eq(set.matches("assets/img_497.svg"), [497])
+  assert_false(set.matches_any("unknown/other.rs"))
+}

@@ -199,7 +199,8 @@ fn render_into(
         _ => false
       }
     // Everything below is outside what the core engine can run.
-    Atomic(_)
+    StringClass(_)
+    | Atomic(_)
     | Lookaround(_)
     | Backref(_)
     | Cond(_)

@@ -13,7 +13,7 @@ pub(all) struct Match {
   priv result : @exec.MatchResult
   /// The `pos` the search started at (Python's `Match.pos`).
   priv pos : Int32
-  /// The `endpos` the search was bounded by (Python's `Match.endpos`).
+  /// The `endpos` the search was bounded by (`-1` means lazily full length).
   priv endpos : Int32
 }
 
@@ -30,90 +30,6 @@ pub fn Match::string(self : Match) -> String {
 }
 
 ///|
-/// Map a group key to its slot, refusing keys the pattern does not have.
-fn Match::slot_of(self : Match, group : Group) -> Int32 raise @parse.Refused {
-  match group {
-    Whole => 0
-    Num(n~) => {
-      if n < 0 || n > self.pattern.groups() {
-        raise @parse.Pattern(msg="no such group \{n}", at=0, line=1, column=1)
-      }
-      n
-    }
-    Name(n=name) =>
-      match self.pattern.groupindex().get(name) {
-        None =>
-          raise @parse.Pattern(
-            msg="no such group '\{name}'",
-            at=0,
-            line=1,
-            column=1,
-          )
-        Some(slots) => {
-          let slot : Int32 = slots[0]
-          slot
-        }
-      }
-  }
-}
-
-///|
-/// Code-point offset where the whole match begins.
-pub fn[K : GroupKey] Match::start(
-  self : Match,
-  group : K,
-) -> Int32 raise @parse.Refused {
-  let slot = self.slot_of(group.to_group())
-  self.result.spans[slot].0
-}
-
-///|
-/// Code-point offset just past where the whole match ends.
-pub fn[K : GroupKey] Match::end(
-  self : Match,
-  group : K,
-) -> Int32 raise @parse.Refused {
-  let slot = self.slot_of(group.to_group())
-  self.result.spans[slot].1
-}
-
-///|
-/// The `(start, end)` span of a group.
-pub fn[K : GroupKey] Match::span(
-  self : Match,
-  group : K,
-) -> (Int32, Int32) raise @parse.Refused {
-  (self.start(group), self.end(group))
-}
-
-///|
-/// The substring the group captured, or `default` if it took no part —
-/// Python's `Match.group`.
-pub fn[K : GroupKey] Match::group(
-  self : Match,
-  group : K,
-  default? : String,
-) -> String? raise @parse.Refused {
-  let s = self.start(group)
-  let e = self.end(group)
-  if s < 0 || e < 0 {
-    default
-  } else {
-    Some(slice_cp(self.text, s, e))
-  }
-}
-
-///|
-/// `m[1]` and `m["year"]` — indexing is `group`.
-#alias("_[_]")
-pub fn[K : GroupKey] Match::item(
-  self : Match,
-  key : K,
-) -> String? raise @parse.Refused {
-  self.group(key)
-}
-
-///|
 /// The `pos` the search started at — Python's `Match.pos`.
 pub fn Match::pos(self : Match) -> Int32 {
   self.pos
@@ -122,7 +38,11 @@ pub fn Match::pos(self : Match) -> Int32 {
 ///|
 /// The `endpos` the search was bounded by — Python's `Match.endpos`.
 pub fn Match::endpos(self : Match) -> Int32 {
-  self.endpos
+  if self.endpos < 0 {
+    cp_length(self.text)
+  } else {
+    self.endpos
+  }
 }
 
 ///|
@@ -150,110 +70,13 @@ pub fn Match::expand(
 }
 
 ///|
-/// Every capture of `group` as text, in the order they happened; an empty list
-/// when the group took no part — `regex.Match.captures`. Our engine records the
-/// last span a group held, so a group that ran more than once answers its last
-/// turn rather than every one of them.
-pub fn[K : GroupKey] Match::captures(
+/// Expand a `str.format`-style template (`{}`, `{1}`, `{name}`, `{1[0]}`,
+/// `{1:>5}`) against this match — `regex.Match.expandf`.
+pub fn Match::expandf(
   self : Match,
-  group : K,
-) -> Array[String] raise @parse.Refused {
-  let out : Array[String] = []
-  for (s, e) in self.spans(group) {
-    out.push(slice_cp(self.text, s, e))
-  }
-  out
-}
-
-///|
-/// Every capture of `group` as a code-point span, in the order they happened;
-/// an empty list when the group took no part — `regex.Match.spans`.
-pub fn[K : GroupKey] Match::spans(
-  self : Match,
-  group : K,
-) -> Array[(Int32, Int32)] raise @parse.Refused {
-  let slot = self.slot_of(group.to_group())
-  let span = self.result.spans[slot]
-  if span.0 >= 0 {
-    [span]
-  } else {
-    []
-  }
-}
-
-///|
-/// The start offsets of every capture of `group`, in the order they happened —
-/// the plural of `start`.
-pub fn[K : GroupKey] Match::starts(
-  self : Match,
-  group : K,
-) -> Array[Int32] raise @parse.Refused {
-  let out : Array[Int32] = []
-  for (s, _e) in self.spans(group) {
-    out.push(s)
-  }
-  out
-}
-
-///|
-/// The end offsets of every capture of `group`, in the order they happened —
-/// the plural of `end`.
-pub fn[K : GroupKey] Match::ends(
-  self : Match,
-  group : K,
-) -> Array[Int32] raise @parse.Refused {
-  let out : Array[Int32] = []
-  for (_s, e) in self.spans(group) {
-    out.push(e)
-  }
-  out
-}
-
-///|
-/// Every capture of every group as text, group 0 first — `regex.Match.allcaptures`.
-/// A group that took no part answers an empty list.
-pub fn Match::allcaptures(self : Match) -> Array[Array[String]] {
-  let out : Array[Array[String]] = []
-  for g in 0..<(self.pattern.groups() + 1) {
-    let span = self.result.spans[g]
-    if span.0 >= 0 {
-      out.push([slice_cp(self.text, span.0, span.1)])
-    } else {
-      out.push([])
-    }
-  }
-  out
-}
-
-///|
-/// Every capture of every group as a span, group 0 first — `regex.Match.allspans`.
-pub fn Match::allspans(self : Match) -> Array[Array[(Int32, Int32)]] {
-  let out : Array[Array[(Int32, Int32)]] = []
-  for g in 0..<(self.pattern.groups() + 1) {
-    let span = self.result.spans[g]
-    if span.0 >= 0 {
-      out.push([span])
-    } else {
-      out.push([])
-    }
-  }
-  out
-}
-
-///|
-/// Named groups to the text they captured — `regex.Match.capturesdict`.
-pub fn Match::capturesdict(self : Match) -> Map[String, Array[String]] {
-  let index = self.pattern.groupindex()
-  let out : Map[String, Array[String]] = Map([])
-  for k in index.keys() {
-    let slots = index.get(k).unwrap()
-    let slot : Int32 = slots[0]
-    let span = self.result.spans[slot]
-    if span.0 >= 0 {
-      out[k] = [slice_cp(self.text, span.0, span.1)]
-    }
-  }
-  out
+  template : String,
+) -> String raise @parse.Refused {
+  expandf(template, self)
 }
 
 ///|
@@ -288,77 +111,28 @@ pub fn Match::marks(self : Match) -> Array[String] {
 }
 
 ///|
-/// All capturing groups (1..n) as strings, `None` for those that did not take
-/// part — Python's `Match.groups`.
-pub fn Match::groups(self : Match, default? : String) -> Array[String?] {
-  let ng = self.pattern.groups()
-  let out : Array[String?] = []
-  let mut g = 1
-  while g <= ng {
-    let span = self.result.spans[g]
-    if span.0 < 0 {
-      out.push(default)
-    } else {
-      out.push(Some(slice_cp(self.text, span.0, span.1)))
-    }
-    g += 1
-  }
-  out
+/// The text before the match — core's `MatchResult::before`.
+pub fn Match::before(self : Match) -> StringView {
+  let (start, _) = self.result.spans[0]
+  let u_start = cp_to_utf16(self.text, start)
+  self.text[:].exact_view(start=0, end=u_start)
 }
 
 ///|
-/// Named groups to their captured strings, `default` filling those that took no
-/// part — Python's `Match.groupdict`.
-pub fn Match::groupdict(self : Match, default? : String) -> Map[String, String] {
-  let index = self.pattern.groupindex()
-  let out : Map[String, String] = Map([])
-  for k in index.keys() {
-    let slots = index.get(k).unwrap()
-    let slot : Int32 = slots[0]
-    let span = self.result.spans[slot]
-    if span.0 >= 0 {
-      out[k] = slice_cp(self.text, span.0, span.1)
-    } else if default is Some(d) {
-      out[k] = d
-    }
-  }
-  out
+/// The text after the match — core's `MatchResult::after`.
+pub fn Match::after(self : Match) -> StringView {
+  let (_, end) = self.result.spans[0]
+  let u_end = cp_to_utf16(self.text, end)
+  self.text[:].exact_view(start=u_end, end=self.text.length())
 }
 
 ///|
-/// The number of the highest group that took part, or `None` — Python's
-/// `Match.lastindex`.
-pub fn Match::lastindex(self : Match) -> Int32? {
-  let spans = self.result.spans
-  let mut i = spans.length() - 1
-  while i >= 1 {
-    let span = spans[i]
-    if span.0 >= 0 {
-      return Some(i)
-    }
-    i -= 1
-  }
-  None
-}
-
-///|
-/// The name of the group `lastindex` points at, or `None` — Python's
-/// `Match.lastgroup`.
-pub fn Match::lastgroup(self : Match) -> String? {
-  match self.lastindex() {
-    None => None
-    Some(idx) => {
-      let index = self.pattern.groupindex()
-      for k in index.keys() {
-        let slots = index.get(k).unwrap()
-        let slot : Int32 = slots[0]
-        if slot == idx {
-          return Some(k)
-        }
-      }
-      None
-    }
-  }
+/// The matched text — core's `MatchResult::content`, and Python's `group(0)`.
+pub fn Match::content(self : Match) -> StringView {
+  let (start, end) = self.result.spans[0]
+  let u_start = cp_to_utf16(self.text, start)
+  let u_end = cp_to_utf16_from(self.text, u_start, start, end)
+  self.text[:].exact_view(start=u_start, end=u_end)
 }
 
 // ---------------------------------------------------------------------------
@@ -376,23 +150,53 @@ fn cp_length(text : String) -> Int32 {
 }
 
 ///|
-/// Slice `text` by code-point offsets (MoonBit strings are UTF-16; the engine
-/// reports positions in code points, so the two must not be conflated).
-fn slice_cp(text : String, start : Int32, end : Int32) -> String {
-  let buf = StringBuilder::StringBuilder()
-  let mut i = 0
-  for c in text {
-    if i >= start && i < end {
-      buf.write_char(c)
-    }
-    i += 1
+fn utf16_advance_one(text : String, u : Int32, u_end : Int32) -> Int32 {
+  if u >= u_end {
+    return u_end
   }
-  buf.to_string()
+  let c1 = text.at(u).to_int()
+  if c1 >= 0xD800 && c1 <= 0xDBFF && u + 1 < u_end {
+    let c2 = text.at(u + 1).to_int()
+    if c2 >= 0xDC00 && c2 <= 0xDFFF {
+      return u + 2
+    }
+  }
+  u + 1
 }
 
 ///|
-/// Expand the Python replacement language in `repl` against `m`: `\1`..`\99`,
-/// `\g<n>`, `\g<name>`, `\\`, and the control escapes.
+fn cp_to_utf16(text : String, target_cp : Int32) -> Int32 {
+  cp_to_utf16_from(text, 0, 0, target_cp)
+}
+
+///|
+fn cp_to_utf16_from(
+  text : String,
+  u0 : Int32,
+  cp0 : Int32,
+  target_cp : Int32,
+) -> Int32 {
+  let u_end = text.length()
+  let mut u = u0
+  let mut cp = cp0
+  while cp < target_cp && u < u_end {
+    u = utf16_advance_one(text, u, u_end)
+    cp += 1
+  }
+  u
+}
+
+///|
+fn slice_cp(text : String, start : Int32, end : Int32) -> String {
+  if start >= end {
+    return ""
+  }
+  let u_start = cp_to_utf16(text, start)
+  let u_end = cp_to_utf16_from(text, u_start, start, end)
+  text[:].exact_view(start=u_start, end=u_end).to_owned()
+}
+
+///|
 fn expand(repl : String, m : Match) -> String raise @parse.Refused {
   let chars : Array[Char] = []
   for c in repl {
@@ -412,8 +216,7 @@ fn expand(repl : String, m : Match) -> String raise @parse.Refused {
           name = name + chars[j].to_string()
           j += 1
         }
-        let key = parse_group_key(name)
-        match m.group(key) {
+        match m.group(parse_group_key(name)) {
           None => ()
           Some(s) => buf.write_string(s)
         }
@@ -425,8 +228,7 @@ fn expand(repl : String, m : Match) -> String raise @parse.Refused {
           num = num + chars[j].to_string()
           j += 1
         }
-        let key = Num(n=decimal_of(num))
-        match m.group(key) {
+        match m.group(Num(n=decimal_of(num))) {
           None => ()
           Some(s) => buf.write_string(s)
         }
@@ -484,29 +286,4 @@ fn escape_char(d : Char) -> String {
   } else {
     d.to_string()
   }
-}
-
-// ---------------------------------------------------------------------------
-// The core library's view of a match
-// ---------------------------------------------------------------------------
-
-///|
-/// The text before the match — core's `MatchResult::before`.
-pub fn Match::before(self : Match) -> StringView {
-  let (start, _) = self.result.spans[0]
-  slice_cp(self.text, 0, start)[:]
-}
-
-///|
-/// The text after the match — core's `MatchResult::after`.
-pub fn Match::after(self : Match) -> StringView {
-  let (_, end) = self.result.spans[0]
-  slice_cp(self.text, end, cp_length(self.text))[:]
-}
-
-///|
-/// The matched text — core's `MatchResult::content`, and Python's `group(0)`.
-pub fn Match::content(self : Match) -> StringView {
-  let (start, end) = self.result.spans[0]
-  slice_cp(self.text, start, end)[:]
 }

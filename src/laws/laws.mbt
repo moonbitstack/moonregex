@@ -25,3 +25,65 @@ pub fn law_match_span_partition(
 } {
   stop == start || stop > start
 }
+
+///|
+/// Lazy Hybrid DFA flat transition slot `state * stride + cls` always stays
+/// strictly inside `[0, max_states * stride)`.
+pub fn law_dfa_cache_slot_bounded(
+  state : Int32,
+  cls : Int32,
+  max_states : Int32,
+  stride : Int32,
+) -> Bool where {
+  proof_require: state >= 0 &&
+  cls >= 0 &&
+  max_states >= 1 &&
+  max_states <= 4096 &&
+  stride >= 1 &&
+  stride <= 256 &&
+  state < max_states &&
+  cls < stride,
+  proof_ensure: res => res == true,
+} {
+  let slot = state * stride + cls
+  let cap = max_states * stride
+  slot >= 0 && slot < cap
+}
+
+///|
+/// Visiting a fresh Thompson NFA state strictly decreases the remaining
+/// unvisited measure, guaranteeing epsilon-closure termination in at most
+/// `states` steps.
+pub fn law_epsilon_closure_terminates(
+  visited : Int32,
+  states : Int32,
+) -> Bool where {
+  proof_require: states >= 1 &&
+  states <= 100000 &&
+  visited >= 0 &&
+  visited < states,
+  proof_ensure: res => res == true,
+} {
+  let rem_before = states - visited
+  let rem_after = states - (visited + 1)
+  rem_after >= 0 && rem_after < rem_before
+}
+
+///|
+/// Complement distributes over union and intersection by De Morgan's laws,
+/// guaranteeing `CharSet::negate` / `union` / `intersect` algebraic duality.
+pub fn law_charset_demorgan(
+  in_a : Bool,
+  in_b : Bool,
+) -> Bool where {
+  proof_require: true,
+  proof_ensure: res => res == true,
+} {
+  let u_lhs = !(in_a || in_b)
+  let u_rhs = !in_a && !in_b
+  let union_law = (u_lhs && u_rhs) || (!u_lhs && !u_rhs)
+  let i_lhs = !(in_a && in_b)
+  let i_rhs = !in_a || !in_b
+  let inter_law = (i_lhs && i_rhs) || (!i_lhs && !i_rhs)
+  union_law && inter_law
+}

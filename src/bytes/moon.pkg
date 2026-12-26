@@ -1,0 +1,7 @@
+// bytes: generic Haystack trait, zero-transcoding BytesPattern, and incremental
+// cross-chunk StreamMatcher built on moonregex.
+import {
+  "moonbitstack/moonregex",
+  "moonbitstack/moonregex/parse",
+  "moonbitstack/moonregex/exec",
+}

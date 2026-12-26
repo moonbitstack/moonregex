@@ -1,0 +1,46 @@
+// Generated file, DON'T EDIT IT
+package "moonbitstack/moonregex/codegen"
+
+import {
+  "moonbitstack/moonast/gen",
+  "moonbitstack/moonast/quote",
+  "moonbitstack/moonregex/exec",
+  "moonbitstack/moonregex/parse",
+}
+
+// Values
+pub fn check_source(String, String, max_dfa_states? : Int32) -> Array[CompiledSpec] raise CodegenError
+
+pub fn generate_source(String, String, max_dfa_states? : Int32) -> String raise
+
+// Errors
+pub(all) suberror CodegenError {
+  InvalidAttribute(file~ : String, line~ : Int32, column~ : Int32, msg~ : String)
+  InvalidPattern(file~ : String, line~ : Int32, column~ : Int32, pattern~ : String, detail~ : String)
+  NonLinearPattern(file~ : String, line~ : Int32, column~ : Int32, pattern~ : String, feature~ : String)
+  QuoteFailed(msg~ : String)
+}
+
+// Types and methods
+pub struct CompiledSpec {
+  decl_name : String
+  fn_prefix : String
+  pattern : String
+  dialect : @parse.Dialect
+  flags : @parse.Flags
+  linear_required : Bool
+  file : String
+  line : Int32
+  column : Int32
+  static_dfa : @exec.StaticDfa?
+}
+
+pub struct RegexGenerator {
+  max_dfa_states : Int32
+}
+pub fn RegexGenerator::new(max_dfa_states? : Int32) -> Self
+pub impl @gen.Generator for RegexGenerator
+
+// Type aliases
+
+// Traits

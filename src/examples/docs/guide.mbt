@@ -76,7 +76,7 @@ test "guide/findall-groups" {
   let p = @moonregex.compile("(\\w+)=(\\d+)")
   // docs:begin findall-groups
   assert_eq(p.findall("a=1", group=Num(n=1)), [Some("a")])
-  assert_eq(p.finditer("a=1").length(), 1)
+  assert_eq(p.finditer("a=1").count(), 1)
   // docs:end
   // Answering no group when there are two of them is the refusal the page names.
   assert_true(
@@ -261,7 +261,7 @@ test "guide/lower" {
 test "guide/limit" {
   // docs:begin limit
   let stopped = try {
-    let _ = @moonregex.full("(a+)+b", "aaaaaaaaaaaaaaaaaaaa", limit=100)
+    let _ = @moonregex.full("((a+)+)\\1b", "aaaaaaaaaaaaaaaaaaaa", limit=100)
     None
   } catch {
     @moonregex.Refused::Exceeded(limit~, got~) => Some((limit, got))

@@ -27,7 +27,10 @@ PACKAGE_TITLES = {
     "moonregex/parse": "parse",
     "moonregex/exec": "exec",
     "moonregex/prop": "prop",
+    "moonregex/set": "set",
     "moonregex/glob": "glob",
+    "moonregex/bytes": "bytes",
+    "moonregex/codegen": "codegen",
 }
 
 PACKAGE_BLURB = {
@@ -35,14 +38,26 @@ PACKAGE_BLURB = {
     "moonregex/parse": "One syntax tree for three grammars: Python, ECMA-262 and lexmatch.",
     "moonregex/exec": "The compiled program and the backtracking engine that runs it.",
     "moonregex/prop": "Code-point sets, the Unicode property lookups behind `\\\\p{…}`, and case folding.",
+    "moonregex/set": "Single-pass multi-pattern `RegexSet` and `RegexSetMatches` built on linear automata.",
     "moonregex/glob": "Shell globbing — `fnmatch`, `Glob` and `GlobSet`.",
+    "moonregex/bytes": "Open `Haystack` protocol, zero-transcoding `BytesPattern`, and cross-chunk `StreamMatcher`.",
+    "moonregex/codegen": "Compile-time `#regex.compile` validation and static DFA table emission via `moonast`.",
 }
 
 # Methods every type gets from a derive; they are the language's, not this
 # library's, and a reference full of them is harder to read.
 GENERATED = {"equal", "not_equal", "output", "to_string", "to_repr", "hash", "compare"}
 
-PACKAGE_ORDER = ["moonregex", "moonregex/parse", "moonregex/exec", "moonregex/prop", "moonregex/glob"]
+PACKAGE_ORDER = [
+    "moonregex",
+    "moonregex/parse",
+    "moonregex/exec",
+    "moonregex/prop",
+    "moonregex/set",
+    "moonregex/glob",
+    "moonregex/bytes",
+    "moonregex/codegen",
+]
 
 
 # ---------------------------------------------------------------------------
@@ -52,7 +67,7 @@ PACKAGE_ORDER = ["moonregex", "moonregex/parse", "moonregex/exec", "moonregex/pr
 DOC_LINE = re.compile(r"^///\s?(.*)$")
 DOC_START = re.compile(r"^///\|")
 DECL = re.compile(
-    r"^(?:(?:pub(?:\([a-z]+\))?\s+)?struct|(?:pub(?:\([a-z]+\))?\s+)(?:fn|enum|type|let|extend|const|impl|trait|typealias))\b"
+    r"^(?:(?:pub(?:\([a-z]+\))?\s+)?struct|(?:pub(?:\([a-z]+\))?\s+)(?:fn|enum|suberror|type|let|extend|const|impl|trait|typealias))\b"
 )
 
 
@@ -90,7 +105,7 @@ def decl_name(line: str) -> str | None:
     match = re.search(r"\bfn\s+(?:[A-Za-z0-9_]+\s*::\s*)?([A-Za-z_][A-Za-z0-9_]*)", line)
     if match:
         return method_key(line, match.group(1))
-    match = re.search(r"\b(?:struct|enum|trait)\s+([A-Za-z_][A-Za-z0-9_]*)", line)
+    match = re.search(r"\b(?:struct|enum|suberror|trait)\s+([A-Za-z_][A-Za-z0-9_]*)", line)
     if match:
         return match.group(1)
     match = re.search(r"\blet\s+([A-Za-z_][A-Za-z0-9_]*)", line)
@@ -109,7 +124,7 @@ def method_key(line: str, name: str) -> str:
 # ---------------------------------------------------------------------------
 
 ITEM = re.compile(
-    r"^(?P<kind>pub(?:\.[a-z]+)?)\s+(?P<body>.+)$"
+    r"^(?P<kind>pub(?:\([a-z]+\))?)\s+(?P<body>.+)$"
 )
 
 
@@ -130,7 +145,7 @@ def read_mbti(path: Path) -> list[tuple[str, str]]:
         body = match.group("body")
         if body.startswith("fn "):
             items.append(("fn", body[3:]))
-        elif body.startswith(("struct ", "enum ", "type ", "trait ", "let ", "const ")):
+        elif body.startswith(("struct ", "enum ", "suberror ", "type ", "trait ", "let ", "const ")):
             items.append(("type", body))
         elif body.startswith("extend "):
             continue
@@ -187,6 +202,12 @@ def render_package(slug: str, docs: dict[str, str]) -> str:
         if owner is None:
             if signature.startswith(("let ", "const ")):
                 values.append(signature)
+            elif kind == "type":
+                m_ty = re.match(r"(?:struct|enum|suberror|type|trait)\s+([A-Za-z_][A-Za-z0-9_]*)", signature)
+                if m_ty:
+                    types.setdefault(m_ty.group(1), [])
+                else:
+                    free.append(signature)
             else:
                 free.append(signature)
         else:
@@ -257,7 +278,11 @@ def render_package(slug: str, docs: dict[str, str]) -> str:
 
 def package_sources(slug: str) -> list[Path]:
     directory = SRC if slug == "moonregex" else SRC / slug.split("/", 1)[1]
-    return sorted(p for p in directory.glob("*.mbt") if not p.name.endswith("_test.mbt"))
+    return sorted(
+        p
+        for p in directory.glob("*.mbt")
+        if not p.name.endswith(("_test.mbt", "_wbtest.mbt"))
+    )
 
 
 def main() -> int:

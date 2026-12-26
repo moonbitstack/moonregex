@@ -118,3 +118,71 @@ test "group counts and names are learned" {
   let slots = index.get("b").unwrap()
   assert_eq(slots[0], 2)
 }
+
+///|
+test "ErrorClass maps Refused cleanly without internal control variants" {
+  let syntax_err = @parse.Refused::pattern("bad")
+  assert_eq(syntax_err.error_class(), @parse.ErrorClass::Refused)
+  let amb_err : @parse.Refused = @parse.Ambiguous(groups=2)
+  assert_eq(amb_err.error_class(), @parse.ErrorClass::Refused)
+  let lin_err = @parse.Refused::unsupported_linear("backreference")
+  assert_eq(lin_err.error_class(), @parse.ErrorClass::Refused)
+  let exc_err : @parse.Refused = @parse.Exceeded(limit=100, got=101)
+  assert_eq(exc_err.error_class(), @parse.ErrorClass::Exceeded)
+}
+
+///|
+test "ECMA-262 v unicodeSets parses \\q{...}, nested classes and RGI emoji ops" {
+  let v_flags = @parse.Flags::new(unicode=false, unicode_sets=true)
+  // Nested difference class: consonants.
+  let cons = @parse.ecma_parse_with("[[a-z]--[aeiou]]", v_flags)
+  match cons.root() {
+    Class(set~) => {
+      assert_true(set.contains('b'.to_int()))
+      assert_false(set.contains('a'.to_int()))
+    }
+    _ => assert_true(false)
+  }
+  // Multi-codepoint string disjunction \q{abc|def}.
+  let q_ast = @parse.ecma_parse_with("[\\q{abc|def}]", v_flags)
+  match q_ast.root() {
+    StringClass(set~) => {
+      assert_true(set.contains("abc"))
+      assert_true(set.contains("def"))
+      assert_false(set.contains("ab"))
+    }
+    _ => assert_true(false)
+  }
+  // RGI emoji minus Basic_Emoji.
+  let emoji_diff = @parse.ecma_parse_with(
+    "[\\p{RGI_Emoji}--\\p{Basic_Emoji}]", v_flags,
+  )
+  match emoji_diff.root() {
+    StringClass(set~) => {
+      assert_false(set.contains("😀"))
+      assert_true(set.contains("👨‍👩‍👧"))
+    }
+    _ => assert_true(false)
+  }
+  // Negating a class with strings or \P{RGI_Emoji} or mixing -- and && must fail.
+  for
+    bad in [
+      "[^\\q{ab}]", "[^\\p{RGI_Emoji}]", "\\P{RGI_Emoji}", "[a--b&&c]", "[a--]",
+    ] {
+    let failed = try {
+      ignore(@parse.ecma_parse_with(bad, v_flags))
+      false
+    } catch {
+      @parse.Pattern(..) => true
+      _ => false
+    }
+    assert_true(failed, msg="should refuse \{bad} under v mode")
+  }
+}
+
+///|
+test "parse_bytes accepts (?-u) and raw byte ranges" {
+  let ast = @parse.parse_bytes("(?-u)[\\x80-\\xFF]+")
+  assert_false(ast.flags().unicode)
+  assert_true(ast.flags().ascii)
+}

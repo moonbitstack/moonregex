@@ -203,7 +203,7 @@ pub fn run(
           Some(m) => [m]
           None => []
         }
-      "findall" | "all" => compiled.finditer(text)
+      "findall" | "all" => compiled.finditer(text).collect()
       _ =>
         raise @parse.Pattern(
           msg="unknown function '\{mode}'",

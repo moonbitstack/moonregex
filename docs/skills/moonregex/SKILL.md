@@ -12,8 +12,11 @@ moon add moonbitstack/moonregex
 ```moonbit
 // moon.pkg
 import {
-  "moonbitstack/moonregex",      // Pattern, Match, the module functions
-  "moonbitstack/moonregex/glob", // fnmatch, Glob, GlobSet
+  "moonbitstack/moonregex",         // Pattern, Match, RegexConfig, the module functions
+  "moonbitstack/moonregex/set",     // single-pass multi-pattern RegexSet
+  "moonbitstack/moonregex/glob",    // fnmatch, Glob, RegexSet-backed GlobSet
+  "moonbitstack/moonregex/bytes",   // Haystack trait, BytesPattern, StreamMatcher
+  "moonbitstack/moonregex/codegen", // #regex.compile validator & static DFA emitter
 }
 ```
 
@@ -78,7 +81,40 @@ fn lexer_values(pattern : String, text : String) -> Array[String?] raise {
 }
 ```
 
+## Multi-pattern sets, raw bytes, streaming, and LinearOnly
+
+```moonbit
+fn fast_paths(text : String, raw : BytesView) -> Unit raise {
+  // Statically guarantee O(n * m) linear execution (rejects backrefs/lookaround).
+  let safe = @moonregex.compile(
+    "(a+)+b",
+    config={ ..@moonregex.config, policy: @moonregex.LinearOnly },
+  )
+  let _ = safe.search(text)
+
+  // Lazy finditer and splititer yield on demand without scanning the whole input.
+  let first = safe.finditer(text).take(1).collect()
+  let parts = @moonregex.splititer("\\s+", text).take(3).collect()
+
+  // Single-pass multi-pattern matching.
+  let set = @set.RegexSet::compile(["\\d+", "[a-z]+"])
+  let ids = set.matches(text).to_array()
+
+  // Zero-transcoding binary matching and incremental cross-chunk streaming.
+  let bin = @bytes.BytesPattern::compile("(?-u)\\xff[\\x00-\\xff]+\\xfe")
+  let sm = bin.stream()
+  let hits = sm.feed(raw, eof=true)
+  println("\{first.length()} \{parts.length()} \{ids.length()} \{hits.length()}")
+}
+```
+
 ## Things that catch people out
+
+- `finditer` returns a lazy `Iter[Match]` (and `splititer` returns `Iter[String?]`):
+  iterate with `for m in p.finditer(text)` or `.take(k).collect()`.
+- Linear-eligible patterns automatically run on the $O(n \cdot m)$ Lazy Hybrid DFA
+  or Tagged PikeVM; pass `policy: @moonregex.LinearOnly` in `RegexConfig` to
+  enforce linear execution statically at compile time.
 
 - Offsets count code points, not UTF-16 units: `span`, `start` and `end` differ
   from ECMA-262's `index` past the BMP.

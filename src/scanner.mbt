@@ -72,15 +72,26 @@ pub fn Scanner::findall(
 }
 
 ///|
-/// Every remaining match from the current position, as `Match` objects,
-/// advancing to the end of the text — Python's `Scanner.finditer`.
+/// Lazily yield every remaining match from the current position as `Match`
+/// objects, advancing the scanner cursor as matches are yielded — Python's
+/// `Scanner.finditer`.
 pub fn Scanner::finditer(
   self : Scanner,
   overlapped~ : Bool = false,
-) -> Array[Match] raise @parse.Refused {
-  let r = self.pattern.finditer(self.text, overlapped~, pos=self.pos[0])
-  self.pos[0] = cp_length(self.text)
-  r
+) -> Iter[Match] {
+  let it = self.pattern.finditer(self.text, overlapped~, pos=self.pos[0])
+  Iter(() => {
+    match it.next() {
+      None => {
+        self.pos[0] = cp_length(self.text)
+        None
+      }
+      Some(m) => {
+        self.pos[0] = m.result.end
+        Some(m)
+      }
+    }
+  })
 }
 
 ///|
@@ -93,6 +104,25 @@ pub fn Scanner::split(
   let r = self.pattern.split(self.text, maxsplit~, pos=self.pos[0])
   self.pos[0] = cp_length(self.text)
   r
+}
+
+///|
+/// Lazily split the remaining text on the pattern, advancing the scanner cursor
+/// to the end once exhausted.
+pub fn Scanner::splititer(
+  self : Scanner,
+  maxsplit~ : Int32 = 0,
+) -> Iter[String?] {
+  let it = self.pattern.splititer(self.text, maxsplit~, pos=self.pos[0])
+  Iter(() => {
+    match it.next() {
+      None => {
+        self.pos[0] = cp_length(self.text)
+        None
+      }
+      Some(part) => Some(part)
+    }
+  })
 }
 
 ///|

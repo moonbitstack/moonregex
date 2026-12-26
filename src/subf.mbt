@@ -111,13 +111,18 @@ fn split_spec(body : String) -> (String, String) {
 ///|
 /// The text a field names, or `None` when that group took no part.
 fn group_text(field : String, m : Match) -> String? raise @parse.Refused {
-  // A `[k]` capture suffix: only the first capture (`[0]`) is stored.
   let (base, capture) = split_capture(field)
-  if capture > 0 {
-    return None
-  }
   let key = parse_field_key(base)
-  m.group(key)
+  if field.has_suffix("]") {
+    let caps = m.captures(key)
+    if capture >= 0 && capture < caps.length() {
+      Some(caps[capture])
+    } else {
+      None
+    }
+  } else {
+    m.group(key)
+  }
 }
 
 ///|

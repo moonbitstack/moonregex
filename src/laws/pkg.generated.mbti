@@ -4,6 +4,12 @@ package "moonbitstack/moonregex/laws"
 // Values
 pub fn law_call_depth_bounded(Int32, Int32) -> Bool
 
+pub fn law_charset_demorgan(Bool, Bool) -> Bool
+
+pub fn law_dfa_cache_slot_bounded(Int32, Int32, Int32, Int32) -> Bool
+
+pub fn law_epsilon_closure_terminates(Int32, Int32) -> Bool
+
 pub fn law_match_span_partition(Int32, Int32) -> Bool
 
 // Errors

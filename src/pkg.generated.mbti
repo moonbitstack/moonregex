@@ -2,7 +2,9 @@
 package "moonbitstack/moonregex"
 
 import {
+  "moonbitlang/core/debug",
   "moonbitlang/core/string",
+  "moonbitstack/moonknob",
   "moonbitstack/moonregex/parse",
 }
 
@@ -15,7 +17,10 @@ pub let b : @parse.Flags
 
 pub let bestmatch : @parse.Flags
 
-pub fn compile(StringView, flags? : @parse.Flags, dialect? : @parse.Dialect, lists? : Map[String, Array[String]], partial? : Bool) -> Pattern raise @parse.Refused
+#callsite(autofill(loc))
+pub fn compile(StringView, flags? : @parse.Flags, dialect? : @parse.Dialect, lists? : Map[String, Array[String]], partial? : Bool, config? : RegexConfig, policy? : EnginePolicy, loc~ : SourceLoc) -> Pattern raise @parse.Refused
+
+pub let config : RegexConfig
 
 pub let default_version : @parse.Version
 
@@ -33,13 +38,13 @@ pub fn escape(StringView, dialect? : @parse.Dialect, special_only? : Bool, liter
 
 pub let f : @parse.Flags
 
-pub fn findall(StringView, String, flags? : @parse.Flags, dialect? : @parse.Dialect, group? : Group, overlapped? : Bool, pos? : Int32, endpos? : Int32, limit? : Int32, lists? : Map[String, Array[String]], partial? : Bool) -> Array[String?] raise @parse.Refused
+pub fn findall(StringView, String, flags? : @parse.Flags, dialect? : @parse.Dialect, group? : Group, overlapped? : Bool, pos? : Int32, endpos? : Int32, limit? : Int32, lists? : Map[String, Array[String]], partial? : Bool, config? : RegexConfig) -> Array[String?] raise @parse.Refused
 
-pub fn finditer(StringView, String, flags? : @parse.Flags, dialect? : @parse.Dialect, overlapped? : Bool, pos? : Int32, endpos? : Int32, limit? : Int32, lists? : Map[String, Array[String]], partial? : Bool) -> Array[Match] raise @parse.Refused
+pub fn finditer(StringView, String, flags? : @parse.Flags, dialect? : @parse.Dialect, overlapped? : Bool, pos? : Int32, endpos? : Int32, limit? : Int32, lists? : Map[String, Array[String]], partial? : Bool, config? : RegexConfig) -> Iter[Match] raise @parse.Refused
 
 pub let flags : @parse.Flags
 
-pub fn full(StringView, String, flags? : @parse.Flags, dialect? : @parse.Dialect, pos? : Int32, endpos? : Int32, limit? : Int32, lists? : Map[String, Array[String]], partial? : Bool) -> Match? raise @parse.Refused
+pub fn full(StringView, String, flags? : @parse.Flags, dialect? : @parse.Dialect, pos? : Int32, endpos? : Int32, limit? : Int32, lists? : Map[String, Array[String]], partial? : Bool, config? : RegexConfig) -> Match? raise @parse.Refused
 
 pub let fullcase : @parse.Flags
 
@@ -49,6 +54,8 @@ pub let ignorecase : @parse.Flags
 
 pub let lexmatch_dialect : @parse.Dialect
 
+pub let limits : Limits
+
 pub let m : @parse.Flags
 
 pub let multiline : @parse.Flags
@@ -57,31 +64,39 @@ pub let p : @parse.Flags
 
 pub let posix : @parse.Flags
 
-pub fn prefix(StringView, String, flags? : @parse.Flags, dialect? : @parse.Dialect, pos? : Int32, limit? : Int32, lists? : Map[String, Array[String]], partial? : Bool) -> Match? raise @parse.Refused
+pub fn prefix(StringView, String, flags? : @parse.Flags, dialect? : @parse.Dialect, pos? : Int32, limit? : Int32, lists? : Map[String, Array[String]], partial? : Bool, config? : RegexConfig) -> Match? raise @parse.Refused
 
 pub let python : @parse.Dialect
 
 pub let r : @parse.Flags
 
+#callsite(autofill(loc))
+pub fn resolve_config(config? : RegexConfig, policy? : EnginePolicy, step_limit? : Int32, dfa_cache_bytes? : Int32, nfa_states_limit? : Int32, nest_limit? : Int32, recursion_limit? : Int32, wins? : @moonknob.Wins, clash? : @moonknob.OnClash[RegexConfig], loc~ : SourceLoc) -> RegexConfig
+
+#callsite(autofill(loc))
+pub fn resolve_limits(config? : Limits, step_limit? : Int32, dfa_cache_bytes? : Int32, nfa_states_limit? : Int32, nest_limit? : Int32, recursion_limit? : Int32, wins? : @moonknob.Wins, clash? : @moonknob.OnClash[Limits], loc~ : SourceLoc) -> Limits
+
 pub let reverse : @parse.Flags
 
 pub let s : @parse.Flags
 
-pub fn search(StringView, String, flags? : @parse.Flags, dialect? : @parse.Dialect, pos? : Int32, endpos? : Int32, limit? : Int32, lists? : Map[String, Array[String]], partial? : Bool) -> Match? raise @parse.Refused
+pub fn search(StringView, String, flags? : @parse.Flags, dialect? : @parse.Dialect, pos? : Int32, endpos? : Int32, limit? : Int32, lists? : Map[String, Array[String]], partial? : Bool, config? : RegexConfig) -> Match? raise @parse.Refused
 
-pub fn split(StringView, String, flags? : @parse.Flags, dialect? : @parse.Dialect, maxsplit? : Int32, pos? : Int32, endpos? : Int32, limit? : Int32, lists? : Map[String, Array[String]], partial? : Bool) -> Array[String?] raise @parse.Refused
+pub fn split(StringView, String, flags? : @parse.Flags, dialect? : @parse.Dialect, maxsplit? : Int32, pos? : Int32, endpos? : Int32, limit? : Int32, lists? : Map[String, Array[String]], partial? : Bool, config? : RegexConfig) -> Array[String?] raise @parse.Refused
 
-pub fn sub(StringView, String, String, flags? : @parse.Flags, dialect? : @parse.Dialect, count? : Int32, pos? : Int32, endpos? : Int32, limit? : Int32, lists? : Map[String, Array[String]], partial? : Bool) -> String raise @parse.Refused
+pub fn splititer(StringView, String, flags? : @parse.Flags, dialect? : @parse.Dialect, maxsplit? : Int32, pos? : Int32, endpos? : Int32, limit? : Int32, lists? : Map[String, Array[String]], partial? : Bool, config? : RegexConfig) -> Iter[String?] raise @parse.Refused
 
-pub fn sub_with(StringView, (Match) -> String raise @parse.Refused, String, flags? : @parse.Flags, dialect? : @parse.Dialect, count? : Int32, pos? : Int32, endpos? : Int32, limit? : Int32, lists? : Map[String, Array[String]], partial? : Bool) -> String raise @parse.Refused
+pub fn sub(StringView, String, String, flags? : @parse.Flags, dialect? : @parse.Dialect, count? : Int32, pos? : Int32, endpos? : Int32, limit? : Int32, lists? : Map[String, Array[String]], partial? : Bool, config? : RegexConfig) -> String raise @parse.Refused
 
-pub fn subf(StringView, String, String, flags? : @parse.Flags, dialect? : @parse.Dialect, count? : Int32, pos? : Int32, endpos? : Int32, limit? : Int32, lists? : Map[String, Array[String]], partial? : Bool) -> String raise @parse.Refused
+pub fn sub_with(StringView, (Match) -> String raise @parse.Refused, String, flags? : @parse.Flags, dialect? : @parse.Dialect, count? : Int32, pos? : Int32, endpos? : Int32, limit? : Int32, lists? : Map[String, Array[String]], partial? : Bool, config? : RegexConfig) -> String raise @parse.Refused
 
-pub fn subfn(StringView, String, String, flags? : @parse.Flags, dialect? : @parse.Dialect, count? : Int32, pos? : Int32, endpos? : Int32, limit? : Int32, lists? : Map[String, Array[String]], partial? : Bool) -> (String, Int32) raise @parse.Refused
+pub fn subf(StringView, String, String, flags? : @parse.Flags, dialect? : @parse.Dialect, count? : Int32, pos? : Int32, endpos? : Int32, limit? : Int32, lists? : Map[String, Array[String]], partial? : Bool, config? : RegexConfig) -> String raise @parse.Refused
 
-pub fn subn(StringView, String, String, flags? : @parse.Flags, dialect? : @parse.Dialect, count? : Int32, pos? : Int32, endpos? : Int32, limit? : Int32, lists? : Map[String, Array[String]], partial? : Bool) -> (String, Int32) raise @parse.Refused
+pub fn subfn(StringView, String, String, flags? : @parse.Flags, dialect? : @parse.Dialect, count? : Int32, pos? : Int32, endpos? : Int32, limit? : Int32, lists? : Map[String, Array[String]], partial? : Bool, config? : RegexConfig) -> (String, Int32) raise @parse.Refused
 
-pub fn subn_with(StringView, (Match) -> String raise @parse.Refused, String, flags? : @parse.Flags, dialect? : @parse.Dialect, count? : Int32, pos? : Int32, endpos? : Int32, limit? : Int32, lists? : Map[String, Array[String]], partial? : Bool) -> (String, Int32) raise @parse.Refused
+pub fn subn(StringView, String, String, flags? : @parse.Flags, dialect? : @parse.Dialect, count? : Int32, pos? : Int32, endpos? : Int32, limit? : Int32, lists? : Map[String, Array[String]], partial? : Bool, config? : RegexConfig) -> (String, Int32) raise @parse.Refused
+
+pub fn subn_with(StringView, (Match) -> String raise @parse.Refused, String, flags? : @parse.Flags, dialect? : @parse.Dialect, count? : Int32, pos? : Int32, endpos? : Int32, limit? : Int32, lists? : Map[String, Array[String]], partial? : Bool, config? : RegexConfig) -> (String, Int32) raise @parse.Refused
 
 pub let u : @parse.Flags
 
@@ -114,14 +129,32 @@ pub let x : @parse.Flags
 // Errors
 
 // Types and methods
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) enum EnginePolicy {
+  Auto
+  LinearOnly
+  Backtrack
+}
+pub impl Default for EnginePolicy
+pub impl Show for EnginePolicy
+
 pub(all) enum Group {
   Whole
   Num(n~ : Int32)
   Name(n~ : String)
 }
-#deprecated
-pub fn Group::to_group(Self) -> Self
 pub impl GroupKey for Group
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Limits {
+  step_limit : Int32
+  dfa_cache_bytes : Int32
+  nfa_states_limit : Int32
+  nest_limit : Int32
+  recursion_limit : Int32
+}
+pub impl Default for Limits
+pub impl @moonknob.Mergeable for Limits
 
 pub(all) struct Match {
   // private fields
@@ -137,6 +170,7 @@ pub fn[K : GroupKey] Match::end(Self, K) -> Int32 raise @parse.Refused
 pub fn Match::endpos(Self) -> Int32
 pub fn[K : GroupKey] Match::ends(Self, K) -> Array[Int32] raise @parse.Refused
 pub fn Match::expand(Self, String) -> String raise @parse.Refused
+pub fn Match::expandf(Self, String) -> String raise @parse.Refused
 pub fn Match::fuzzy_changes(Self) -> (Array[(Int32, Int32)], Array[(Int32, Int32)], Array[(Int32, Int32)])
 pub fn Match::fuzzy_counts(Self) -> (Int32, Int32, Int32)
 pub fn[K : GroupKey] Match::group(Self, K, default? : String) -> String? raise @parse.Refused
@@ -160,19 +194,17 @@ pub fn Match::string(Self) -> String
 pub(all) struct Pattern {
   // private fields
 }
-#deprecated
-pub fn Pattern::add(Self, Self) -> Self
 pub fn Pattern::capture(Self, String) -> Self raise @parse.Refused
+pub fn Pattern::config(Self) -> RegexConfig
 pub fn Pattern::dialect(Self) -> @parse.Dialect
 pub fn Pattern::dump(Self) -> String
 pub fn Pattern::findall(Self, String, group? : Group, overlapped? : Bool, pos? : Int32, endpos? : Int32, limit? : Int32) -> Array[String?] raise @parse.Refused
-pub fn Pattern::finditer(Self, String, pos? : Int32, endpos? : Int32, overlapped? : Bool, limit? : Int32) -> Array[Match] raise @parse.Refused
+pub fn Pattern::finditer(Self, String, pos? : Int32, endpos? : Int32, overlapped? : Bool, limit? : Int32) -> Iter[Match]
 pub fn Pattern::flags(Self) -> @parse.Flags
 pub fn Pattern::full(Self, String, pos? : Int32, endpos? : Int32, limit? : Int32) -> Match? raise @parse.Refused
 pub fn Pattern::groupindex(Self) -> Map[String, Array[Int32]]
 pub fn Pattern::groups(Self) -> Int32
-#deprecated
-pub fn Pattern::lor(Self, Self) -> Self
+pub fn Pattern::is_linear(Self) -> Bool
 pub fn Pattern::lower(Self) -> @string.Regex?
 pub fn Pattern::named_lists(Self) -> Map[String, Array[String]]
 pub fn Pattern::partial(Self) -> Bool
@@ -182,6 +214,7 @@ pub fn Pattern::repeat(Self, min? : Int32, max? : Int32, greedy? : Bool) -> Self
 pub fn Pattern::scanner(Self, String) -> Scanner
 pub fn Pattern::search(Self, String, pos? : Int32, endpos? : Int32, limit? : Int32) -> Match? raise @parse.Refused
 pub fn Pattern::split(Self, String, maxsplit? : Int32, pos? : Int32, endpos? : Int32, limit? : Int32) -> Array[String?] raise @parse.Refused
+pub fn Pattern::splititer(Self, String, maxsplit? : Int32, pos? : Int32, endpos? : Int32, limit? : Int32) -> Iter[String?]
 pub fn Pattern::string(StringView) -> Self
 pub fn Pattern::sub(Self, String, String, count? : Int32, pos? : Int32, endpos? : Int32, limit? : Int32) -> String raise @parse.Refused
 pub fn Pattern::sub_with(Self, String, (Match) -> String raise @parse.Refused, count? : Int32, pos? : Int32, endpos? : Int32, limit? : Int32) -> String raise @parse.Refused
@@ -192,18 +225,29 @@ pub fn Pattern::subn_with(Self, String, (Match) -> String raise @parse.Refused, 
 pub impl Add for Pattern
 pub impl BitOr for Pattern
 
+#derive(Eq, @debug.Debug)
+pub(all) struct RegexConfig {
+  policy : EnginePolicy
+  limits : Limits
+}
+pub impl Default for RegexConfig
+pub impl @moonknob.Mergeable for RegexConfig
+
 type Scanner
 pub fn Scanner::findall(Self, group? : Group, overlapped? : Bool) -> Array[String?] raise @parse.Refused
-pub fn Scanner::finditer(Self, overlapped? : Bool) -> Array[Match] raise @parse.Refused
+pub fn Scanner::finditer(Self, overlapped? : Bool) -> Iter[Match]
 pub fn Scanner::full(Self) -> Match? raise @parse.Refused
 pub fn Scanner::prefix(Self) -> Match? raise @parse.Refused
 pub fn Scanner::search(Self) -> Match? raise @parse.Refused
 pub fn Scanner::split(Self, maxsplit? : Int32) -> Array[String?] raise @parse.Refused
+pub fn Scanner::splititer(Self, maxsplit? : Int32) -> Iter[String?]
 pub fn Scanner::sub(Self, String, count? : Int32) -> String raise @parse.Refused
 pub fn Scanner::subn(Self, String, count? : Int32) -> (String, Int32) raise @parse.Refused
 
 // Type aliases
 pub using @parse {type Dialect}
+
+pub using @parse {type ErrorClass}
 
 pub using @parse {type Flags}
 

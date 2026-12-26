@@ -108,7 +108,7 @@ test "findall keeps the partial match as its last item" {
   assert_eq(got.length(), 3)
   assert_eq(got[0], Some("11"))
   assert_eq(got[2], Some("3"))
-  assert_true(p.finditer("11 3")[1].partial())
+  assert_true(p.finditer("11 3").collect()[1].partial())
 }
 
 ///|

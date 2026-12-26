@@ -40,7 +40,9 @@ test "findall, split and sub stay inside endpos" {
 
 ///|
 test "finditer reports the region it was given" {
-  let m = @moonregex.compile("\\w+").finditer("abcd efgh", pos=5, endpos=9)[0]
+  let m = @moonregex.compile("\\w+")
+    .finditer("abcd efgh", pos=5, endpos=9)
+    .collect()[0]
   assert_eq(m.content(), "efgh")
   assert_eq(m.pos(), 5)
   assert_eq(m.endpos(), 9)

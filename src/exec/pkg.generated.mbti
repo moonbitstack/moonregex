@@ -2,16 +2,49 @@
 package "moonbitstack/moonregex/exec"
 
 import {
+  "moonbitlang/core/debug",
   "moonbitstack/moonregex/parse",
   "moonbitstack/moonregex/prop",
 }
 
 // Values
-pub fn compile(@parse.Ast) -> Program
+pub fn build_char_classes(LinearNfa) -> CharClasses
+
+pub fn bytes_to_codes(BytesView) -> Array[Int32]
+
+pub fn can_use_dfa(@parse.Node) -> Bool
+
+pub fn compile(@parse.Ast, nfa_states_limit? : Int32) -> Program
+
+pub fn compile_nfa(@parse.Ast, pattern_id? : Int32, max_states? : Int32, keep_saves? : Bool) -> LinearNfa?
+
+pub fn compile_nfa_set(Array[@parse.Ast], max_states? : Int32) -> LinearNfa?
+
+pub fn dfa_search(LinearNfa, LinearNfa, CharClasses, Array[Int32], Int32, Int32, anchored_start? : Bool, anchored_end? : Bool, max_cache_bytes? : Int32, prefilter? : Prefilter) -> DfaOutcome
+
+pub fn dfa_set_matches(LinearNfa, CharClasses, Array[Int32], max_cache_bytes? : Int32, early_exit? : Bool, anchored_start? : Bool, anchored_end? : Bool) -> Array[Bool]?
+
+pub fn export_static_dfa(LinearNfa, max_states? : Int32) -> StaticDfa?
+
+pub fn find_nonlinear(@parse.Node) -> String?
+
+pub fn myers_edit_distance(StringView, StringView) -> Int32
+
+pub fn pike_run(LinearNfa, Array[Int32], Int32, Int32, anchored_start? : Bool, anchored_end? : Bool, must_advance? : Bool, posix? : Bool, prefilter? : Prefilter) -> MatchResult?
+
+pub fn pike_set_matches(LinearNfa, Array[Int32], early_exit? : Bool, anchored_start? : Bool, anchored_end? : Bool) -> Array[Bool]
+
+pub fn to_code_points(String) -> Array[Int32]
 
 // Errors
 
 // Types and methods
+pub struct AcAutomaton {
+  edges : Array[Array[(Int32, Int32)]]
+  fail : Array[Int32]
+  match_len : Array[Int32]
+}
+
 pub(all) enum AnchorKind {
   TextStart
   TextEnd
@@ -24,11 +57,34 @@ pub(all) enum AnchorKind {
   SearchStart
 }
 
+pub struct CharClasses {
+  ascii : Array[Int32]
+  boundaries : Array[Int32]
+  class_ids : Array[Int32]
+  num_classes : Int32
+  representatives : Array[Int32]
+}
+pub fn CharClasses::classify(Self, Int32) -> Int32
+
+pub(all) enum DfaOutcome {
+  Hit(start~ : Int32, end~ : Int32)
+  NoMatch
+  Fallback
+}
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) enum EngineMode {
+  Auto
+  LinearOnly
+  Backtrack
+}
+
 pub(all) enum Inst {
   Char(code~ : Int32)
   Fold(codes~ : Array[Int32])
   Any(except_newline~ : Bool)
   Class(set~ : @prop.CharSet)
+  StringClass(set~ : @prop.StringSet)
   Anchor(kind~ : AnchorKind)
   Split(x~ : Int32, y~ : Int32)
   SplitLazy(x~ : Int32, y~ : Int32)
@@ -46,7 +102,8 @@ pub(all) enum Inst {
   Star(body_id~ : Int32, greedy~ : Bool)
   RecurseGroup(slot~ : Int32)
   RecurseWhole
-  FuzzyLit(target~ : Array[@prop.CharSet], ins~ : Int32, del~ : Int32, sub~ : Int32, err~ : Int32)
+  FuzzyLit(target~ : Array[@prop.CharSet], ins~ : Int32, del~ : Int32, sub~ : Int32, err~ : Int32, w_ins~ : Int32, w_del~ : Int32, w_sub~ : Int32, max_cost~ : Int32)
+  FuzzySub(nfa_id~ : Int32, ins~ : Int32, del~ : Int32, sub~ : Int32, err~ : Int32, w_ins~ : Int32, w_del~ : Int32, w_sub~ : Int32, max_cost~ : Int32)
   Accept
   Fail
   Commit
@@ -60,19 +117,86 @@ pub(all) enum Inst {
   CondRecurse(cond~ : RecurseCondKind, yes_id~ : Int32, no_id~ : Int32)
 }
 
+pub struct LazyDfa {
+  nfa : LinearNfa
+  classes : CharClasses
+  max_cache_bytes : Int32
+  stride : Int32
+  state_bytes : Int32
+  unanchored : Bool
+  prune_after_match : Bool
+  collect_all : Bool
+  mut trans : Array[Int32]
+  mut subsets : Array[Array[Int32]]
+  mut accept : Array[Bool]
+  mut match_ids : Array[Array[Int32]]
+  mut key_map : Map[String, Int32]
+  mut used_bytes : Int32
+  mut flushes : Int32
+  mut start_state : Int32
+}
+pub fn LazyDfa::new(LinearNfa, CharClasses, max_cache_bytes? : Int32, unanchored? : Bool, prune_after_match? : Bool, collect_all? : Bool) -> Self
+
 pub(all) enum LimitKind {
   Match
   Recursion
 }
 
+pub struct LinearNfa {
+  states : Array[NfaState]
+  start : Int32
+  ngroups : Int32
+  pattern_count : Int32
+  has_captures : Bool
+}
+pub fn LinearNfa::reverse(Self) -> Self
+pub fn LinearNfa::state_count(Self) -> Int32
+
 pub struct MatchResult {
   start : Int32
   end : Int32
   spans : Array[(Int32, Int32)]
+  captures_history : Array[Array[(Int32, Int32)]]
   fuzzy : (Int32, Int32, Int32)?
   fuzzy_changes : (Array[(Int32, Int32)], Array[(Int32, Int32)], Array[(Int32, Int32)])?
   marks : Array[String]
   partial : Bool
+}
+
+pub(all) enum NfaState {
+  Char(code~ : Int32, next~ : Int32)
+  Any(except_newline~ : Bool, next~ : Int32)
+  Class(set~ : @prop.CharSet, next~ : Int32)
+  Fold(codes~ : Array[Int32], next~ : Int32)
+  StringClass(set~ : @prop.StringSet, next~ : Int32)
+  Grapheme(next~ : Int32)
+  Anchor(kind~ : AnchorKind, next~ : Int32)
+  Keep(next~ : Int32)
+  Split(x~ : Int32, y~ : Int32)
+  LoopSplit(x~ : Int32, y~ : Int32)
+  Save(slot~ : Int32, next~ : Int32)
+  Match(pattern_id~ : Int32)
+}
+
+pub struct Prefilter {
+  kind : PrefilterKind
+  exact : Bool
+  exact_len : Int32
+}
+pub fn Prefilter::extract(@parse.Ast) -> Self
+pub fn Prefilter::find_next(Self, Array[Int32], Int32, Int32) -> Int32?
+pub fn Prefilter::find_next_bytes(Self, BytesView, Int32, Int32) -> Int32?
+pub fn Prefilter::from_literals(Array[Array[Int32]], exact? : Bool) -> Self
+pub fn Prefilter::is_active(Self) -> Bool
+pub fn Prefilter::is_exact(Self) -> Bool
+pub fn Prefilter::none() -> Self
+
+pub enum PrefilterKind {
+  NoFilter
+  SingleChar(code~ : Int32)
+  ExactLit(codes~ : Array[Int32])
+  Teddy(filter~ : TeddyFilter)
+  AhoCorasick(automaton~ : AcAutomaton)
 }
 
 pub struct Program {
@@ -81,16 +205,44 @@ pub struct Program {
   group_codes : Map[Int32, Array[Inst]]
   extra : Map[Int32, Array[Inst]]
   groupindex : Map[String, Array[Int32]]
+  // private fields
 }
-pub fn Program::full(Self, String, pos? : Int32, endpos? : Int32, limit? : Int32, partial? : Bool) -> MatchResult? raise @parse.Refused
-pub fn Program::prefix(Self, String, pos? : Int32, limit? : Int32, partial? : Bool) -> MatchResult? raise @parse.Refused
-pub fn Program::search(Self, String, pos? : Int32, endpos? : Int32, limit? : Int32, must_advance? : Bool, partial? : Bool) -> MatchResult? raise @parse.Refused
+pub fn Program::full(Self, String, pos? : Int32, endpos? : Int32, limit? : Int32, partial? : Bool, mode? : EngineMode, dfa_cache_bytes? : Int32, recursion_limit? : Int32) -> MatchResult? raise @parse.Refused
+pub fn Program::full_codes(Self, Array[Int32], pos? : Int32, end? : Int32, limit? : Int32, partial? : Bool, mode? : EngineMode, dfa_cache_bytes? : Int32, recursion_limit? : Int32) -> MatchResult? raise @parse.Refused
+pub fn Program::is_linear(Self) -> Bool
+pub fn Program::linear_nfa(Self) -> LinearNfa?
+pub fn Program::nonlinear_reason(Self) -> String?
+pub fn Program::prefilter(Self) -> Prefilter
+pub fn Program::prefix(Self, String, pos? : Int32, limit? : Int32, partial? : Bool, mode? : EngineMode, dfa_cache_bytes? : Int32, recursion_limit? : Int32) -> MatchResult? raise @parse.Refused
+pub fn Program::prefix_codes(Self, Array[Int32], pos? : Int32, limit? : Int32, partial? : Bool, mode? : EngineMode, dfa_cache_bytes? : Int32, recursion_limit? : Int32) -> MatchResult? raise @parse.Refused
+pub fn Program::search(Self, String, pos? : Int32, endpos? : Int32, limit? : Int32, must_advance? : Bool, partial? : Bool, mode? : EngineMode, dfa_cache_bytes? : Int32, recursion_limit? : Int32) -> MatchResult? raise @parse.Refused
+pub fn Program::search_codes(Self, Array[Int32], pos? : Int32, end? : Int32, limit? : Int32, must_advance? : Bool, partial? : Bool, mode? : EngineMode, dfa_cache_bytes? : Int32, recursion_limit? : Int32) -> MatchResult? raise @parse.Refused
+pub fn Program::search_lazy_str(Self, String, Int32, Int32, Int32, dfa_cache_bytes? : Int32) -> (MatchResult, Int32, Int32)?
+pub fn Program::supports_lazy_str(Self) -> Bool
 
 pub(all) enum RecurseCondKind {
   AnyRecursion
   GroupRecursion(slot~ : Int32)
   NamedRecursion(name~ : String)
 }
+
+pub struct StaticDfa {
+  ascii_class : Array[Int32]
+  non_ascii_class : Int32
+  num_classes : Int32
+  num_states : Int32
+  start_state : Int32
+  trans : Array[Int32]
+  accept : Array[Bool]
+}
+
+pub struct TeddyFilter {
+  needles : Array[Array[Int32]]
+  low_mask : Array[UInt64]
+  high_mask : Array[UInt64]
+  min_len : Int32
+}
+pub fn TeddyFilter::find_next(Self, Array[Int32], Int32, Int32) -> Int32?
 
 // Type aliases
 

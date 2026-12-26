@@ -3,6 +3,7 @@ package "moonbitstack/moonregex/prop"
 
 import {
   "moonbitlang/core/debug",
+  "moonbitstack/moonucd/emoji",
 }
 
 // Values
@@ -38,6 +39,8 @@ pub fn script(StringView) -> CharSet?
 
 pub fn space() -> CharSet
 
+pub fn string_property(StringView) -> StringProp?
+
 pub fn version() -> String
 
 pub fn word() -> CharSet
@@ -66,6 +69,42 @@ pub fn CharSet::symmetric_difference(Self, Self) -> Self
 pub fn CharSet::to_repr(Self) -> @debug.Repr
 pub fn CharSet::union(Self, Self) -> Self
 pub impl @debug.Debug for CharSet
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) enum StringProp {
+  BasicEmoji
+  EmojiKeycapSequence
+  RgiEmojiModifierSequence
+  RgiEmojiFlagSequence
+  RgiEmojiTagSequence
+  RgiEmojiZwjSequence
+  RgiEmoji
+}
+
+pub struct StringSet {
+  chars : CharSet
+  strings : Array[Array[Int32]]
+  emoji_kinds : Array[@emoji.EmojiKind]
+  excluded : Array[Array[Int32]]
+  excluded_chars : CharSet
+  icase : Bool
+  // private fields
+}
+pub fn StringSet::charset(Self) -> CharSet
+pub fn StringSet::contains(Self, StringView) -> Bool
+pub fn StringSet::difference(Self, Self) -> Self
+pub fn StringSet::empty() -> Self
+pub fn StringSet::fold(Self) -> Self
+pub fn StringSet::from_charset(CharSet) -> Self
+pub fn StringSet::from_property(StringProp) -> Self
+pub fn StringSet::has_strings(Self) -> Bool
+pub fn StringSet::intersection(Self, Self) -> Self
+pub fn StringSet::is_empty(Self) -> Bool
+pub fn StringSet::match_ends(Self, Array[Int32], Int32, Int32) -> Array[Int32]
+pub fn StringSet::of_strings(Array[StringView], icase? : Bool) -> Self
+pub fn StringSet::union(Self, Self) -> Self
+pub impl Eq for StringSet
+pub impl @debug.Debug for StringSet
 
 // Type aliases
 

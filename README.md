@@ -75,31 +75,32 @@ methods, when a pattern is used more than once.
 
 | Function | Returns |
 |:--|:--|
-| `compile(pattern, flags~, dialect~, lists?, partial~)` | `Pattern` |
+| `compile(pattern, flags~, dialect~, lists?, partial~, config~)` | `Pattern` |
 | `search` / `prefix` / `full` | `Match?` |
 | `findall` | `Array[String?]` |
-| `finditer` | `Array[Match]` |
+| `finditer` | `Iter[Match]` |
 | `split` | `Array[String?]` |
+| `splititer` | `Iter[String?]` |
 | `sub` / `subn` / `subf` / `subfn` | `String` or `(String, Int)` |
 | `sub_with` / `subn_with` | `String` or `(String, Int)` |
 | `escape(string, dialect~, special_only~, literal_spaces~)` | `String` |
 
 `Pattern` answers `pattern`, `flags`, `dialect`, `groups`, `groupindex`,
-`named_lists`, `partial`, `dump`, and the same matching methods without the
-compile options. `Match` answers `group`, `groups`, `groupdict`, `start`, `end`,
-`span`, `captures`, `starts`, `ends`, `spans`, `capturesdict`,
-`allcaptures`, `allspans`, `expand`, `expandf`, `pos`, `endpos`, `lastindex`,
-`lastgroup`, `re`, `string`, `content`, `before`, `after`, `fuzzy_counts`,
-`fuzzy_changes`, `marks` and `partial`.
+`named_lists`, `partial`, `config`, `is_linear`, `dump`, and the same matching
+methods without the compile options. `Match` answers `group`, `groups`,
+`groupdict`, `start`, `end`, `span`, `captures`, `starts`, `ends`, `spans`,
+`capturesdict`, `allcaptures`, `allspans`, `expand`, `expandf`, `pos`, `endpos`,
+`lastindex`, `lastgroup`, `re`, `string`, `content`, `before`, `after`,
+`fuzzy_counts`, `fuzzy_changes`, `marks` and `partial`.
 
 A group is addressed by number or by name — `trait GroupKey` is implemented by
 `Int` and by `String`, so `m.group(1)` and `m.group("year")` both work. There is
 no default: `m.start(0)` says "the whole match" the way `m.group(0)` does.
 
-The singular forms answer the last capture a group made, the plural forms answer
-all of them — in one list, because this engine keeps one span per group:
-`captures` gives the text, `spans` the offsets, `starts` and `ends` the ends of
-those offsets.
+The singular forms answer the last capture a group made; the plural forms
+(`captures`, `spans`, `starts`, `ends`, `allcaptures`, `allspans`,
+`capturesdict`) record every capture a repeated group made in chronological
+order.
 
 ### Groups, and the one place a list cannot answer
 
@@ -271,22 +272,56 @@ assert_true(date.lower() is Some(_))
 assert_true(@moonregex.compile("(a)\\1").lower() is None)
 ```
 
-## Step limits
+## Linear-time automata and step limits
 
-A backtracking engine can be talked into taking a very long time. Every call
-carries a step ceiling — ten million by default, the number PCRE2 uses — and
-raises `Exceeded(limit~, got~)` rather than hanging. `limit~` raises or lowers it
-per call.
+Linear-eligible patterns (including pathological shapes like `(a+)+b`) run on
+the $O(n \cdot m)$ Lazy Hybrid DFA and Tagged PikeVM with prefilter acceleration
+(Teddy / Aho-Corasick). Passing `config={ ..@moonregex.config, policy: @moonregex.LinearOnly }`
+statically rejects any pattern requiring backtracking at `compile` time with
+`UnsupportedLinear`.
+
+Patterns that use superset backtracking features (backreferences, lookaround,
+recursion, fuzzy quantifiers, PCRE control verbs) run on the bounded-step
+frame-stack VM. Every call carries a step ceiling — ten million by default, the
+number PCRE2 uses — and raises `Exceeded(limit~, got~)` rather than hanging.
 
 ```moonbit
+let linear_safe = @moonregex.compile(
+  "(a+)+b",
+  config={ ..@moonregex.config, policy: @moonregex.LinearOnly },
+)
+assert_true(linear_safe.is_linear())
+assert_true(linear_safe.full("aaaaaaaaaaaaaaaaaaaa") is None)
+
 let runaway = try {
-  let _ = @moonregex.full("(a+)+b", "aaaaaaaaaaaaaaaaaaaa", limit=100)
+  let _ = @moonregex.full("((a+)+)\\1b", "aaaaaaaaaaaaaaaaaaaa", limit=100)
   "no error"
 } catch {
   @moonregex.Refused::Exceeded(limit~, got~) => "stopped at \{limit} of \{got} steps"
   e => raise e
 }
 assert_eq(runaway, "stopped at 100 of 101 steps")
+```
+
+## Subpackages
+
+| Package | Role |
+|:--|:--|
+| `moonregex/set` | Single-pass multi-pattern `RegexSet` and `RegexSetMatches` |
+| `moonregex/glob` | `fnmatch`, `Glob`, and `RegexSet`-backed `GlobSet` |
+| `moonregex/bytes` | Open `Haystack` trait, zero-transcoding `BytesPattern` (`(?-u)`), and incremental `StreamMatcher` |
+| `moonregex/codegen` | Compile-time `#regex.compile` validation and static DFA `.g.mbt` emitter via `moonast` |
+| `moonregex/parse` / `exec` / `prop` | AST, unified dual engine, Unicode `CharSet` / `StringSet` |
+
+```moonbit
+let set = @set.RegexSet::compile(["\\d+", "[a-z]+", "^foo"])
+assert_eq(set.matches("foo42").to_array(), [0, 1, 2])
+
+let bin = @bytes.BytesPattern::compile("(?-u)\\xff\\x00+\\xfe")
+let sm = bin.stream()
+let h1 = sm.feed(b"\xff\x00"[:], eof=false)
+let h2 = sm.feed(b"\x00\xfe"[:], eof=true)
+assert_eq(h1.length() + h2.length(), 1)
 ```
 
 ## Partial matching
@@ -338,8 +373,8 @@ instead:
 | Caseless comparison | Unicode simple case folding, backreferences and literals alike | `re` lowercases, so `(?i)(σ)\1` does not match `σς` there; the `regex` package folds |
 | U+0130's fold | `i` and a combining dot: `(?fi)İ` matches `i̇`, and `(?i)İ` matches `İ` alone | `re` and the `regex` package fold it to a plain `i`, which is a different text: there `(?i)İ` matches `i`, and `(?fi)İ` answers only the `i` of `i̇` |
 | `\d`, `\w`, `\s` under `Lexmatch` | read as Python reads them | the core grammar has the POSIX classes only |
-| `v`-mode nested classes | `[[a-z]--[aeiou]]` is not read as a class expression | ECMA-262 reads them |
-| Repeated captures | one span per group: `captures` and `spans` answer the last turn | `regex` lists every turn |
+| `v`-mode `unicodeSets` | supported (`[[a-z]--[aeiou]]`, `[\q{...}]`, `\p{RGI_Emoji}`) | ECMA-262 §22.2 |
+| Repeated captures | full chronological history (`captures`, `spans`, `allcaptures`) | matches `mrab-regex` |
 
 ## Conformance
 

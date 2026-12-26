@@ -107,3 +107,36 @@ test "char_of_name answers character names" {
   assert_eq(@prop.char_of_name("TAB"), Some(0x09))
   assert_true(@prop.char_of_name("NOT A REAL NAME") is None)
 }
+
+///|
+test "StringSet supports explicit strings, trie matching and RGI emoji algebra" {
+  let q = @prop.StringSet::of_strings(["abc", "ab", "z"])
+  assert_true(q.has_strings())
+  assert_true(q.contains("abc"))
+  assert_true(q.contains("ab"))
+  assert_true(q.contains("z"))
+  assert_false(q.contains("a"))
+  let diff = q.difference(@prop.StringSet::of_strings(["ab"]))
+  assert_true(diff.contains("abc"))
+  assert_false(diff.contains("ab"))
+  // RGI_Emoji -- Basic_Emoji excludes single-emoji Basic and keeps ZWJ/flag sequences.
+  let rgi = @prop.StringSet::from_property(
+    @prop.string_property("RGI_Emoji").unwrap(),
+  )
+  let basic = @prop.StringSet::from_property(
+    @prop.string_property("Basic_Emoji").unwrap(),
+  )
+  let non_basic = rgi.difference(basic)
+  assert_true(rgi.contains("😀"))
+  assert_true(basic.contains("😀"))
+  assert_false(non_basic.contains("😀"))
+  assert_true(non_basic.contains("👨‍👩‍👧"))
+  assert_true(non_basic.contains("🇯🇵"))
+  // Intersection of RGI_Emoji and RGI_Emoji_Flag_Sequence keeps only flags.
+  let flags = @prop.StringSet::from_property(
+    @prop.string_property("RGI_Emoji_Flag_Sequence").unwrap(),
+  )
+  let only_flags = rgi.intersection(flags)
+  assert_true(only_flags.contains("🇯🇵"))
+  assert_false(only_flags.contains("👨‍👩‍👧"))
+}

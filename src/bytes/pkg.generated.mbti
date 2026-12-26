@@ -1,0 +1,71 @@
+// Generated file, DON'T EDIT IT
+package "moonbitstack/moonregex/bytes"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitstack/moonregex",
+  "moonbitstack/moonregex/parse",
+}
+
+// Values
+pub fn[H : Haystack] decode_haystack(H) -> (Array[Int32], Array[Int32])
+
+// Errors
+
+// Types and methods
+type BytesMatch
+pub fn BytesMatch::after(Self) -> BytesView
+pub fn BytesMatch::before(Self) -> BytesView
+pub fn BytesMatch::content(Self) -> BytesView
+pub fn BytesMatch::end(Self, group? : Int32) -> Int32
+pub fn BytesMatch::group(Self, group? : Int32) -> BytesView?
+pub fn BytesMatch::group_count(Self) -> Int32
+#alias("_[_]")
+pub fn BytesMatch::item(Self, Int32) -> BytesView?
+pub fn BytesMatch::span(Self, group? : Int32) -> (Int32, Int32)
+pub fn BytesMatch::start(Self, group? : Int32) -> Int32
+
+type BytesPattern
+#callsite(autofill(loc))
+pub fn BytesPattern::compile(StringView, flags? : @parse.Flags, config? : @moonregex.RegexConfig, loc~ : SourceLoc) -> Self raise @parse.Refused
+pub fn BytesPattern::config(Self) -> @moonregex.RegexConfig
+pub fn BytesPattern::finditer(Self, BytesView, pos? : Int32, endpos? : Int32, limit? : Int32) -> Iter[BytesMatch]
+pub fn BytesPattern::flags(Self) -> @parse.Flags
+pub fn BytesPattern::full(Self, BytesView, pos? : Int32, endpos? : Int32, limit? : Int32) -> BytesMatch? raise @parse.Refused
+pub fn BytesPattern::groups(Self) -> Int32
+pub fn BytesPattern::is_linear(Self) -> Bool
+pub fn BytesPattern::is_match(Self, BytesView, pos? : Int32, endpos? : Int32, limit? : Int32) -> Bool raise @parse.Refused
+pub fn BytesPattern::pattern(Self) -> String
+pub fn BytesPattern::prefix(Self, BytesView, pos? : Int32, limit? : Int32) -> BytesMatch? raise @parse.Refused
+pub fn BytesPattern::search(Self, BytesView, pos? : Int32, endpos? : Int32, limit? : Int32) -> BytesMatch? raise @parse.Refused
+pub fn[H : Haystack] BytesPattern::search_haystack(Self, H, limit? : Int32) -> (Int32, Int32)? raise @parse.Refused
+pub fn BytesPattern::stream(Self) -> StreamMatcher raise @parse.Refused
+
+#derive(Eq, @debug.Debug)
+pub(all) struct StreamMatch {
+  start : Int32
+  end : Int32
+}
+pub impl Show for StreamMatch
+
+type StreamMatcher
+pub fn StreamMatcher::feed(Self, BytesView, eof? : Bool) -> Array[StreamMatch]
+pub fn StreamMatcher::finish(Self) -> Array[StreamMatch]
+pub fn StreamMatcher::has_match(Self) -> Bool
+#callsite(autofill(loc))
+pub fn StreamMatcher::new(BytesPattern, loc~ : SourceLoc) -> Self raise @parse.Refused
+pub fn StreamMatcher::offset(Self) -> Int32
+pub fn StreamMatcher::reset(Self) -> Unit
+
+// Type aliases
+
+// Traits
+pub(open) trait Haystack {
+  fn haystack_len(Self) -> Int32
+  fn haystack_next(Self, Int32) -> (Int32, Int32)?
+  fn haystack_prev(Self, Int32) -> (Int32, Int32)?
+}
+pub impl Haystack for String
+pub impl Haystack for Bytes
+pub impl Haystack for BytesView
+pub impl Haystack for StringView

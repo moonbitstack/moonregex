@@ -135,7 +135,7 @@ assert_eq(m.group(<span class="c-num">2</span>), Some(<span class="c-str">"b"</s
       groups Python answers a tuple, and since a list of strings cannot say that,
       the call is refused until you name one:</p>
     <pre><code data-snippet="guide/findall-groups">assert_eq(p.findall(<span class="c-str">"a=1"</span>, group=Num(n=<span class="c-num">1</span>)), [Some(<span class="c-str">"a"</span>)])
-assert_eq(p.finditer(<span class="c-str">"a=1"</span>).length(), <span class="c-num">1</span>)</code></pre>
+assert_eq(p.finditer(<span class="c-str">"a=1"</span>).count(), <span class="c-num">1</span>)</code></pre>
 
     <h2 id="replace"><span class="num">04</span>Replacing and splitting</h2>
     <pre><code data-snippet="guide/replace">assert_eq(@moonregex.sub(<span class="c-str">"\\s+"</span>, <span class="c-str">" "</span>, <span class="c-str">"a   b  c"</span>), <span class="c-str">"a b c"</span>)
@@ -330,7 +330,7 @@ assert_true(core.execute(<span class="c-str">"2026-10"</span>) <span class="c-kw
     <p>Backtracking can be made expensive. Every call carries a step ceiling —
       ten million by default — and raises rather than hanging:</p>
     <pre><code data-snippet="guide/limit"><span class="c-kw">let</span> stopped = <span class="c-kw">try</span> {
-  <span class="c-kw">let</span> _ = @moonregex.full(<span class="c-str">"(a+)+b"</span>, <span class="c-str">"aaaaaaaaaaaaaaaaaaaa"</span>, limit=<span class="c-num">100</span>)
+  <span class="c-kw">let</span> _ = @moonregex.full(<span class="c-str">"((a+)+)\\1b"</span>, <span class="c-str">"aaaaaaaaaaaaaaaaaaaa"</span>, limit=<span class="c-num">100</span>)
   None
 } <span class="c-kw">catch</span> {
   @moonregex.Refused::Exceeded(limit~, got~) =&gt; Some((limit, got))

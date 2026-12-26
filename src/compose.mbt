@@ -46,6 +46,7 @@ fn Pattern::from_ast(ast : @parse.Ast) -> Pattern {
     ast,
     program,
     partial: false,
+    config,
   }
 }
 
@@ -69,18 +70,10 @@ pub impl Add for Pattern with fn add(self : Pattern, other : Pattern) -> Pattern
 }
 
 ///|
-#deprecated
-pub extend Pattern with Add::{add}
-
-///|
 /// This pattern or `other`, as `Regex | Regex` in core.
 pub impl BitOr for Pattern with fn lor(self : Pattern, other : Pattern) -> Pattern {
   Pattern::from_ast(@parse.either(self.ast, other.ast))
 }
-
-///|
-#deprecated
-pub extend Pattern with BitOr::{lor}
 
 ///|
 /// This pattern repeated, as `Regex::repeat` in core: `min` to `max` times,
