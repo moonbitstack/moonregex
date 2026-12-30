@@ -1,6 +1,6 @@
 name = "moonbitstack/moonregex"
 
-version = "0.4.0"
+version = "0.4.1"
 
 readme = "README.md"
 
@@ -48,7 +48,7 @@ description = "Regular expressions for MoonBit."
 source = "src"
 
 import {
-  "moonbitstack/moonucd@0.4.0",
-  "moonbitstack/moonknob@0.5.0",
-  "moonbitstack/moonast@0.6.0",
+  "moonbitstack/moonucd@0.4.1",
+  "moonbitstack/moonknob@0.5.1",
+  "moonbitstack/moonast@0.6.1",
 }
